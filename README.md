@@ -1,6 +1,6 @@
 # Sitio web Fundación CONyDES
 
-Sitio institucional autoadministrable con donaciones online para la Fundación Conservación y Desarrollo (CONyDES), Río Cuarto, Córdoba. Proyecto de Innovax, presupuestado en $160.000.
+Sitio institucional autoadministrable con donaciones online para la Fundación Conservación y Desarrollo (CONyDES), Río Cuarto, Córdoba. 
 
 ## Alcance (lo que se prometió en el presupuesto)
 
