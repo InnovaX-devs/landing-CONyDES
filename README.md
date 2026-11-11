@@ -1,0 +1,139 @@
+# Sitio web Fundación CONyDES
+
+Sitio institucional autoadministrable con donaciones online para la Fundación Conservación y Desarrollo (CONyDES), Río Cuarto, Córdoba. Proyecto de Innovax, presupuestado en $160.000.
+
+## Alcance (lo que se prometió en el presupuesto)
+
+- Secciones: Inicio, La Fundación, Ejes de trabajo (Investigación, Educación, Acción territorial), Actividades y novedades, Aliados, Doná, Contacto y Voluntariado.
+- Panel para que la fundación edite textos, fotos, actividades y aliados, con vista previa e historial.
+- Donación única con Mercado Pago.
+- Donación mensual con Mercado Pago (suscripción con tarjeta, cancelable por el donante).
+- Montos sugeridos editables desde el panel, más monto libre.
+- Dominio, SEO básico y capacitación.
+- Hasta 2 rondas de ajustes. Todo lo que no esté acá se cotiza aparte.
+
+## Primeros pasos (local)
+
+```bash
+npm install
+cp .env.example .env.local      # completar con los valores reales (ver abajo)
+npm run dev                     # sitio en http://localhost:3000, panel en /admin
+```
+
+1. Crear el proyecto en [sanity.io/manage](https://www.sanity.io/manage) (cuenta de Innovax) con dataset `production`.
+2. Copiar el *Project ID* a `NEXT_PUBLIC_SANITY_PROJECT_ID` en `.env.local`.
+3. En el proyecto de Sanity, agregar `http://localhost:3000` como origen CORS (con credenciales) para que el Studio embebido funcione.
+4. Entrar a `/admin`, iniciar sesión y cargar la **Configuración general**.
+
+Sin `NEXT_PUBLIC_SANITY_PROJECT_ID` el sitio igual compila y muestra textos por defecto.
+
+## Stack
+
+| Pieza | Tecnología | Por qué |
+|---|---|---|
+| Front + backend mínimo | Next.js 16 (App Router, Cache Components) + TypeScript | Un solo proyecto para páginas y endpoints de pagos |
+| Estilos | Tailwind CSS | Colores de la fundación como variables |
+| CMS | Sanity (Studio embebido con `next-sanity`) | Plan gratis, panel simple, imágenes optimizadas |
+| Pagos | SDK `mercadopago` | Checkout Pro (única) y Suscripciones (mensual) |
+| Hosting | Netlify (plan gratis) | Vercel Hobby no permite uso comercial |
+| Mails (opcional) | Resend | Agradecimiento al donante |
+
+## Decisiones importantes
+
+1. **Hosting en Netlify, no en Vercel.** El plan Hobby de Vercel es solo para uso personal/no comercial y este proyecto nos lo pagan.
+2. **Netlify funciona con créditos** (300 por mes en el plan gratis, con límite duro). Cada deploy a producción consume créditos, así que los cambios de contenido **no deben disparar un deploy**: el webhook de Sanity llama a `/api/revalidate` y se regenera solo la página afectada (revalidación on-demand).
+3. **La tarjeta nunca pasa por nuestro servidor.** La carga y la guarda Mercado Pago.
+4. **No cobramos "hosting" como ítem.** Cobramos desarrollo y mantenimiento. El plan gratis no se revende.
+5. **Netlify y Sanity van a nombre de Innovax. Mercado Pago y el dominio, a nombre de la fundación.** La plata de las donaciones tiene que ir directo a la cuenta de la fundación, nunca pasar por una cuenta nuestra. Los créditos de Netlify son por cuenta y se comparten entre todos los sitios de ese equipo, así que hay que vigilarlos si se suman más clientes (o crear un equipo de Netlify aparte para Conydes).
+6. **Imágenes:** salen del CDN de Sanity, no de Netlify, para no gastar ancho de banda.
+
+## Cómo se cachea y se actualiza el contenido
+
+- El proyecto usa **Cache Components** de Next 16 (`cacheComponents: true` en `next.config.ts`).
+- Todas las consultas a Sanity pasan por `sanityFetch()` (`sanity/lib/client.ts`), que usa `'use cache'`, se etiqueta con un tag (normalmente el `_type` del documento) y dura hasta que alguien la invalide.
+- Cuando la fundación publica algo, Sanity llama al webhook `/api/revalidate`, que ejecuta `revalidateTag(<_type>, "max")`. La página se regenera con el contenido nuevo **sin hacer un deploy**.
+- Configuración del webhook en Sanity (sanity.io/manage → API → Webhooks): URL `https://<dominio>/api/revalidate`, método POST, proyección `{_type}`, secreto igual a `SANITY_REVALIDATE_SECRET`.
+- Al consultar contenido nuevo, usar el mismo tag que el `_type` (por ejemplo `sanityFetch(query, ["actividad"])`), así la revalidación lo alcanza.
+- Si Sanity no responde durante un build, el build falla a propósito, para no cachear una página vacía.
+
+> Las versiones instaladas son nuevas (Next 16, Sanity 6, next-sanity 13, mercadopago 3). Ante dudas de API, leer `node_modules/next/dist/docs/` y `AGENTS.md` antes de asumir.
+
+## Estructura de carpetas
+
+```
+app/
+  (site)/              páginas públicas
+  admin/[[...tool]]/   Sanity Studio
+  api/
+    donar/             crea el pago o la suscripción en Mercado Pago
+    webhooks/mp/       recibe confirmaciones de Mercado Pago
+    revalidate/        recibe el webhook de Sanity
+sanity.config.ts       configuración del Studio (basePath /admin)
+sanity/
+  env.ts               variables de entorno de Sanity
+  lib/                 cliente (sanityFetch) y helper de imágenes
+  schemas/             configuracion, actividad, aliado, integrante, donacion
+components/
+lib/                   clientes de Sanity y Mercado Pago
+```
+
+## Modelo de contenido (Sanity)
+
+- **Actividad:** título, fecha, fotos, descripción, eje al que pertenece.
+- **Aliado:** nombre, logo, descripción, link.
+- **Integrante del equipo:** nombre, rol, foto.
+- **Configuración general:** logo, redes, mail de contacto, montos sugeridos de donación.
+- **Donación** (solo lectura): registro de pagos y suscripciones recibidos por webhook.
+
+## Flujo de donaciones
+
+**Única:** el donante elige monto, `POST /api/donar` crea una preferencia de Checkout Pro y lo redirige a Mercado Pago. Al terminar vuelve a `/gracias`.
+
+**Mensual:** el donante elige monto, `POST /api/donar` crea una suscripción (preapproval) y lo redirige a Mercado Pago para registrar la tarjeta. Mercado Pago cobra todos los meses.
+
+**Webhooks:** `/api/webhooks/mp` recibe los avisos (pago aprobado, rechazado, suscripción cancelada). Hay que validar la firma antes de procesar y guardar el registro en Sanity. Los estados de la suscripción (activa, pausada, cancelada, pago rechazado) hay que manejarlos y probarlos bien.
+
+## Variables de entorno
+
+```
+NEXT_PUBLIC_SITE_URL=
+NEXT_PUBLIC_SANITY_PROJECT_ID=
+NEXT_PUBLIC_SANITY_DATASET=
+SANITY_API_READ_TOKEN=
+SANITY_API_WRITE_TOKEN=
+SANITY_REVALIDATE_SECRET=
+MP_ACCESS_TOKEN=
+MP_WEBHOOK_SECRET=
+RESEND_API_KEY=        # opcional
+```
+
+Nunca se suben al repo. Se cargan en Netlify y en un `.env.local` propio de cada uno.
+
+## Identidad visual
+
+- Verde hoja y naranja/durazno (del logo), fondos blancos o crema, azul oscuro como acento en botones y títulos.
+- Fotos reales de naturaleza de la zona (río, monte), mucho aire, nada recargado.
+- Falta pedir el logo original (SVG o PNG transparente).
+
+## Orden de trabajo sugerido
+
+1. ✅ Base del proyecto: Next + Tailwind + Sanity Studio, esquemas y webhook de revalidación (`/api/donar` y `/api/webhooks/mp` son stubs).
+2. Esquemas de Sanity y carga de contenido de prueba.
+3. Páginas públicas conectadas al CMS.
+4. Donación única (sandbox de Mercado Pago, después prueba con un pago real chico).
+5. Donación mensual y webhooks.
+6. Revalidación on-demand, dominio, deploy en Netlify y alertas de uso de créditos.
+7. Capacitación y entrega.
+
+## Pendientes con la fundación
+
+- [ ] Textos, fotos y logo en buena calidad
+- [ ] Cuenta de Mercado Pago de la fundación y credenciales
+- [ ] Dominio elegido (por ejemplo, conydes.org.ar), registrado a nombre de la fundación
+- [ ] Seña del 50%
+
+## Acuerdos del equipo
+
+- Una rama por tarea, pull request antes de mergear a `main`.
+- `main` es lo que está en producción: no se pushea directo.
+- Antes de agregar una dependencia o un servicio nuevo, se avisa, para no romper el costo cero de la fundación.

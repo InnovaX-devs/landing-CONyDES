@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/* Colores provisorios tomados del logo y las publicaciones de Instagram.
+   Ajustar cuando la fundación pase su manual de marca o el logo original. */
+:root {
+  --background: #fbf8f1;
+  --foreground: #1f2a24;
+  --leaf: #5b9a45;
+  --peach: #e9a46a;
+  --navy: #1f3a6e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-leaf: var(--leaf);
+  --color-peach: var(--peach);
+  --color-navy: var(--navy);
+  --font-sans: var(--font-geist-sans);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
