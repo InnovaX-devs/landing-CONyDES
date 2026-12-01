@@ -22,7 +22,14 @@ export async function sanityFetch<T>(
 ): Promise<T | null> {
   "use cache";
   cacheTag(...tags);
-  cacheLife("max");
+  // En producción dura hasta que el webhook la invalide. En desarrollo no hay
+  // webhook, así que se revalida a los pocos segundos (se ve el cambio al
+  // segundo o tercer refresh, sin reiniciar el servidor).
+  if (process.env.NODE_ENV === "development") {
+    cacheLife({ stale: 30, revalidate: 2, expire: 600 });
+  } else {
+    cacheLife("max");
+  }
 
   if (!sanityConfigured) return null;
   return client.fetch<T>(query, params);

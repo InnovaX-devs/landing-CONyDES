@@ -55,6 +55,8 @@ Sin `NEXT_PUBLIC_SANITY_PROJECT_ID` el sitio igual compila y muestra textos por 
 - Configuración del webhook en Sanity (sanity.io/manage → API → Webhooks): URL `https://<dominio>/api/revalidate`, método POST, proyección `{_type}`, secreto igual a `SANITY_REVALIDATE_SECRET`.
 - Al consultar contenido nuevo, usar el mismo tag que el `_type` (por ejemplo `sanityFetch(query, ["actividad"])`), así la revalidación lo alcanza.
 - Si Sanity no responde durante un build, el build falla a propósito, para no cachear una página vacía.
+- **En desarrollo** (`npm run dev`) no hay webhook, así que el contenido se revalida a los pocos segundos: después de publicar en `/admin`, esperá un par de segundos y recargá una o dos veces. No hace falta reiniciar el servidor.
+- Las consultas viven en `lib/queries.ts` y los tipos en `lib/types.ts`. Para sumar una consulta nueva, usar `sanityFetch(query, ["<_type>"])`.
 
 > Las versiones instaladas son nuevas (Next 16, Sanity 6, next-sanity 13, mercadopago 3). Ante dudas de API, leer `node_modules/next/dist/docs/` y `AGENTS.md` antes de asumir.
 

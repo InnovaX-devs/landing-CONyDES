@@ -1,13 +1,7 @@
-import { defineQuery } from "next-sanity";
-import { sanityFetch } from "@/sanity/lib/client";
-import type { Configuracion } from "@/lib/types";
-
-const CONFIG_QUERY = defineQuery(
-  `*[_type == "configuracion"][0]{nombre, lema, email, instagram, montosUnica, montosMensual}`,
-);
+import { getConfiguracion } from "@/lib/queries";
 
 export default async function Home() {
-  const config = await sanityFetch<Configuracion>(CONFIG_QUERY, ["configuracion"]);
+  const config = await getConfiguracion();
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
