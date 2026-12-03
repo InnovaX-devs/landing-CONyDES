@@ -1,17 +1,27 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Suspense } from "react";
 import { getAliados } from "@/lib/queries";
 import { urlFor } from "@/sanity/lib/image";
 
 export const metadata: Metadata = { title: "Aliados | CONyDES" };
 
-export default async function AliadosPage() {
-  const aliados = await getAliados();
-
+export default function AliadosPage() {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12">
       <h1 className="text-3xl font-semibold text-leaf">Aliados</h1>
+      <Suspense fallback={<p className="mt-8 text-foreground/70">Cargando aliados…</p>}>
+        <ListaAliados />
+      </Suspense>
+    </main>
+  );
+}
 
+async function ListaAliados() {
+  const aliados = await getAliados();
+
+  return (
+    <>
       {aliados.length === 0 ? (
         <p className="mt-8 text-foreground/70">Todavía no hay aliados cargados.</p>
       ) : (
@@ -46,6 +56,6 @@ export default async function AliadosPage() {
           })}
         </ul>
       )}
-    </main>
+    </>
   );
 }

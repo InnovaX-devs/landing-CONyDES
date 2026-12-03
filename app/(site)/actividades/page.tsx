@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Suspense } from "react";
 import { getActividades } from "@/lib/queries";
 import { nombreEje } from "@/lib/ejes";
 import { urlFor } from "@/sanity/lib/image";
@@ -14,13 +15,22 @@ const formatoFecha = new Intl.DateTimeFormat("es-AR", {
   timeZone: "UTC",
 });
 
-export default async function ActividadesPage() {
-  const actividades = await getActividades();
-
+export default function ActividadesPage() {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12">
       <h1 className="text-3xl font-semibold text-leaf">Actividades y novedades</h1>
+      <Suspense fallback={<p className="mt-8 text-foreground/70">Cargando actividades…</p>}>
+        <ListaActividades />
+      </Suspense>
+    </main>
+  );
+}
 
+async function ListaActividades() {
+  const actividades = await getActividades();
+
+  return (
+    <>
       {actividades.length === 0 ? (
         <p className="mt-8 text-foreground/70">Todavía no hay actividades publicadas.</p>
       ) : (
@@ -48,6 +58,6 @@ export default async function ActividadesPage() {
           ))}
         </ul>
       )}
-    </main>
+    </>
   );
 }
