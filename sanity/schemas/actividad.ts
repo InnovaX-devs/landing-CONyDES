@@ -1,10 +1,5 @@
 import { defineField, defineType } from "sanity";
-
-export const EJES = [
-  { title: "Investigación", value: "investigacion" },
-  { title: "Educación ambiental", value: "educacion" },
-  { title: "Acción territorial", value: "accion-territorial" },
-];
+import { EJES } from "../../lib/ejes";
 
 export const actividad = defineType({
   name: "actividad",
