@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Aliados | CONyDES" };
 export default function AliadosPage() {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12">
-      <h1 className="text-3xl font-semibold text-leaf">Aliados</h1>
+      <h1 className="font-display text-4xl font-bold text-forest">Aliados</h1>
       <Suspense fallback={<p className="mt-8 text-foreground/70">Cargando aliados…</p>}>
         <ListaAliados />
       </Suspense>
