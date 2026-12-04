@@ -1,22 +1,27 @@
 @import "tailwindcss";
 
-/* Colores provisorios tomados del logo y las publicaciones de Instagram.
-   Ajustar cuando la fundación pase su manual de marca o el logo original. */
+/* Paleta oficial de la fundación (Canva "Plantillas Historias").
+   Contraste sobre crema: forest ~5:1 (apto para texto). leaf ~2,4:1 y
+   peach ~1,9:1 no alcanzan para texto: usarlos en formas, fondos y bordes.
+   Sobre un fondo peach, el texto va en foreground (~7:1), no en blanco. */
 :root {
-  --background: #fbf8f1;
-  --foreground: #1f2a24;
-  --leaf: #5b9a45;
-  --peach: #e9a46a;
-  --navy: #1f3a6e;
+  --background: #f7f4e8; /* crema */
+  --foreground: #1f2a24; /* texto */
+  --forest: #3f714f; /* verde oscuro: títulos, links, botones con texto blanco */
+  --leaf: #6baf6e; /* verde hoja: decoración */
+  --peach: #f5a261; /* durazno: acentos, botón Doná */
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-forest: var(--forest);
   --color-leaf: var(--leaf);
   --color-peach: var(--peach);
-  --color-navy: var(--navy);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-montserrat);
+  /* Títulos: por ahora la misma Montserrat. Si se quiere otra letra para
+     títulos, se cambia solo esta línea (las páginas usan la clase font-display). */
+  --font-display: var(--font-montserrat);
 }
 
 body {

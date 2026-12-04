@@ -6,11 +6,20 @@ import type { Actividad, Aliado, Configuracion, Integrante } from "./types";
 // de Sanity (/api/revalidate) invalida exactamente lo que cambió.
 
 const CONFIG_QUERY = defineQuery(
-  `*[_type == "configuracion"][0]{nombre, lema, email, instagram, montosUnica, montosMensual}`,
+  `*[_type == "configuracion"][0]{
+    nombre, lema, heroImagen, presentacion, mision, vision, historia, fotoFundacion,
+    email, instagram, montosUnica, montosMensual
+  }`,
 );
 
 const ACTIVIDADES_QUERY = defineQuery(
   `*[_type == "actividad" && defined(slug.current)] | order(fecha desc){
+    _id, titulo, "slug": slug.current, fecha, eje, resumen, portada
+  }`,
+);
+
+const ULTIMAS_ACTIVIDADES_QUERY = defineQuery(
+  `*[_type == "actividad" && defined(slug.current)] | order(fecha desc)[0...3]{
     _id, titulo, "slug": slug.current, fecha, eje, resumen, portada
   }`,
 );
@@ -32,6 +41,9 @@ export const getConfiguracion = () =>
 
 export const getActividades = async () =>
   (await sanityFetch<Actividad[]>(ACTIVIDADES_QUERY, ["actividad"])) ?? [];
+
+export const getUltimasActividades = async () =>
+  (await sanityFetch<Actividad[]>(ULTIMAS_ACTIVIDADES_QUERY, ["actividad"])) ?? [];
 
 export const getAliados = async () =>
   (await sanityFetch<Aliado[]>(ALIADOS_QUERY, ["aliado"])) ?? [];

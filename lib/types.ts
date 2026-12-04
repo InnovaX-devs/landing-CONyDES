@@ -1,16 +1,27 @@
+import type { PortableTextBlock } from "next-sanity";
+
+// Imagen de Sanity tal como la devuelve una query (se pasa a urlFor()).
+// hotspot y crop hacen que el recorte respete el punto de interés marcado en el panel.
+export type ImagenSanity = {
+  asset?: { _ref: string };
+  hotspot?: { x: number; y: number; height: number; width: number };
+  crop?: { top: number; bottom: number; left: number; right: number };
+  alt?: string;
+};
+
 export type Configuracion = {
   nombre?: string;
   lema?: string;
+  heroImagen?: ImagenSanity;
+  presentacion?: string;
+  mision?: string;
+  vision?: string;
+  historia?: PortableTextBlock[];
+  fotoFundacion?: ImagenSanity;
   email?: string;
   instagram?: string;
   montosUnica?: number[];
   montosMensual?: number[];
-};
-
-// Imagen de Sanity tal como la devuelve una query (se pasa a urlFor()).
-export type ImagenSanity = {
-  asset?: { _ref: string };
-  alt?: string;
 };
 
 export type Actividad = {
