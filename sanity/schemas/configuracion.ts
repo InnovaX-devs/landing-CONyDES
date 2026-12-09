@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { formatoPesos, MONTO_MAXIMO, MONTO_MINIMO_PERMITIDO, MONTO_MINIMO_POR_DEFECTO, minimoEfectivo } from "../../lib/donaciones";
 import { EJES } from "../../lib/ejes";
 
 // Campos de foto con texto alternativo (para lectores de pantalla y Google).
@@ -117,11 +118,29 @@ export const configuracion = defineType({
 
     // Donaciones
     defineField({
+      name: "montoMinimo",
+      title: "Monto mínimo de donación ($)",
+      type: "number",
+      group: "donaciones",
+      description: `En pesos, sin puntos. Nadie puede donar menos que esto (ni con "Otro monto"). Si se deja vacío, se usa ${formatoPesos.format(MONTO_MINIMO_POR_DEFECTO)}.`,
+      validation: (r) =>
+        r
+          .integer()
+          .min(MONTO_MINIMO_PERMITIDO)
+          .max(MONTO_MAXIMO)
+          .error(
+            `Un número entero entre ${formatoPesos.format(MONTO_MINIMO_PERMITIDO)} y ${formatoPesos.format(MONTO_MAXIMO)}.`,
+          ),
+    }),
+    defineField({
       name: "montosUnica",
       title: "Montos sugeridos - donación única ($)",
       type: "array",
       group: "donaciones",
+      description:
+        "Botones de monto en la página Doná (en pesos, sin puntos). Lo ideal son 3 a 5 montos, todos mayores o iguales al mínimo. El donante también puede escribir otro monto.",
       of: [{ type: "number" }],
+      validation: (r) => r.custom(validarMontosSugeridos),
     }),
     defineField({
       name: "montosMensual",
@@ -129,6 +148,7 @@ export const configuracion = defineType({
       type: "array",
       group: "donaciones",
       of: [{ type: "number" }],
+      validation: (r) => r.custom(validarMontosSugeridos),
     }),
 
     // El logo del sitio es fijo (public/marca). Se oculta para no confundir;
@@ -137,3 +157,12 @@ export const configuracion = defineType({
   ],
   preview: { prepare: () => ({ title: "Configuración general" }) },
 });
+
+// Avisa en el panel si algún monto sugerido queda por debajo del mínimo o por encima del máximo
+// (en la página no se mostraría, y la fundación no entendería por qué).
+function validarMontosSugeridos(montos: number[] | undefined, contexto: { document?: unknown }) {
+  const minimo = minimoEfectivo((contexto.document as { montoMinimo?: number } | undefined)?.montoMinimo);
+  const fuera = (montos ?? []).filter((m) => !Number.isInteger(m) || m < minimo || m > MONTO_MAXIMO);
+  if (fuera.length === 0) return true;
+  return `Estos montos no se van a mostrar porque no son enteros entre ${formatoPesos.format(minimo)} (el mínimo) y ${formatoPesos.format(MONTO_MAXIMO)}: ${fuera.join(", ")}.`;
+}
