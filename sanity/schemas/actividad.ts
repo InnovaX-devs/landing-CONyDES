@@ -19,7 +19,7 @@ export const actividad = defineType({
       name: "eje",
       title: "Eje de trabajo",
       type: "string",
-      options: { list: EJES, layout: "radio" },
+      options: { list: EJES.map(({ title, value }) => ({ title, value })), layout: "radio" },
     }),
     defineField({
       name: "portada",
@@ -32,7 +32,13 @@ export const actividad = defineType({
       name: "fotos",
       title: "Más fotos",
       type: "array",
-      of: [{ type: "image", options: { hotspot: true } }],
+      of: [
+        {
+          type: "image",
+          options: { hotspot: true },
+          fields: [defineField({ name: "alt", title: "Descripción de la foto", type: "string" })],
+        },
+      ],
     }),
     defineField({ name: "resumen", title: "Resumen corto", type: "text", rows: 3 }),
     defineField({

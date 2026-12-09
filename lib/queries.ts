@@ -1,6 +1,6 @@
 import { defineQuery } from "next-sanity";
 import { sanityFetch } from "@/sanity/lib/client";
-import type { Actividad, Aliado, Configuracion, Integrante } from "./types";
+import type { Actividad, ActividadCompleta, Aliado, Configuracion, Integrante } from "./types";
 
 // Regla: el tag de cada consulta es el _type del documento, así el webhook
 // de Sanity (/api/revalidate) invalida exactamente lo que cambió.
@@ -8,7 +8,9 @@ import type { Actividad, Aliado, Configuracion, Integrante } from "./types";
 const CONFIG_QUERY = defineQuery(
   `*[_type == "configuracion"][0]{
     nombre, lema, heroImagen, presentacion, mision, vision, historia, fotoFundacion,
-    email, instagram, montosUnica, montosMensual
+    ejeInvestigacion, ejeEducacion, ejeAccionTerritorial,
+    email, instagram, whatsapp, ubicacion, voluntariado, formularioVoluntariado,
+    montosUnica, montosMensual
   }`,
 );
 
@@ -22,6 +24,22 @@ const ULTIMAS_ACTIVIDADES_QUERY = defineQuery(
   `*[_type == "actividad" && defined(slug.current)] | order(fecha desc)[0...3]{
     _id, titulo, "slug": slug.current, fecha, eje, resumen, portada
   }`,
+);
+
+const ACTIVIDADES_POR_EJE_QUERY = defineQuery(
+  `*[_type == "actividad" && defined(slug.current) && eje == $eje] | order(fecha desc){
+    _id, titulo, "slug": slug.current, fecha, eje, resumen, portada
+  }`,
+);
+
+const ACTIVIDAD_QUERY = defineQuery(
+  `*[_type == "actividad" && slug.current == $slug][0]{
+    _id, titulo, "slug": slug.current, fecha, eje, resumen, portada, fotos, descripcion
+  }`,
+);
+
+const SLUGS_ACTIVIDADES_QUERY = defineQuery(
+  `*[_type == "actividad" && defined(slug.current)].slug.current`,
 );
 
 const ALIADOS_QUERY = defineQuery(
@@ -44,6 +62,15 @@ export const getActividades = async () =>
 
 export const getUltimasActividades = async () =>
   (await sanityFetch<Actividad[]>(ULTIMAS_ACTIVIDADES_QUERY, ["actividad"])) ?? [];
+
+export const getActividadesPorEje = async (eje: string) =>
+  (await sanityFetch<Actividad[]>(ACTIVIDADES_POR_EJE_QUERY, ["actividad"], { eje })) ?? [];
+
+export const getActividad = (slug: string) =>
+  sanityFetch<ActividadCompleta>(ACTIVIDAD_QUERY, ["actividad"], { slug });
+
+export const getSlugsActividades = async () =>
+  (await sanityFetch<string[]>(SLUGS_ACTIVIDADES_QUERY, ["actividad"])) ?? [];
 
 export const getAliados = async () =>
   (await sanityFetch<Aliado[]>(ALIADOS_QUERY, ["aliado"])) ?? [];

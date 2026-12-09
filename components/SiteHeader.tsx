@@ -7,8 +7,10 @@ import { MenuMovil } from "./MenuMovil";
 export const LINKS = [
   { href: "/", label: "Inicio" },
   { href: "/la-fundacion", label: "La Fundación" },
+  { href: "/ejes", label: "Ejes de trabajo" },
   { href: "/actividades", label: "Actividades" },
   { href: "/aliados", label: "Aliados" },
+  { href: "/contacto", label: "Contacto" },
 ];
 
 export function SiteHeader() {
@@ -33,7 +35,7 @@ export function SiteHeader() {
           />
         </Link>
 
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-6 lg:flex">
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="text-foreground hover:text-forest">
               {l.label}
