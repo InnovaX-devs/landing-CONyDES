@@ -107,7 +107,19 @@ lib/                   clientes de Sanity y Mercado Pago
 
 **Mensual:** el donante elige monto, `POST /api/donar` crea una suscripción (preapproval) y lo redirige a Mercado Pago para registrar la tarjeta. Mercado Pago cobra todos los meses.
 
-**Webhooks:** `/api/webhooks/mp` recibe los avisos (pago aprobado, rechazado, suscripción cancelada). Hay que validar la firma antes de procesar y guardar el registro en Sanity. Los estados de la suscripción (activa, pausada, cancelada, pago rechazado) hay que manejarlos y probarlos bien.
+**Webhook de Mercado Pago (registro de donaciones):** `/api/webhooks/mp` recibe los avisos de pagos y guarda cada donación en Sanity (`/admin` → Donación (registro)).
+
+- Valida la firma (`x-signature`, HMAC-SHA256 con `MP_WEBHOOK_SECRET`); si no es válida responde 401.
+- No confía en el contenido del aviso: con el id consulta el pago a la API de Mercado Pago y guarda lo que responde (monto, estado, mail del donante, fecha, referencia).
+- El documento se llama `donacion-mp-<id del pago>`: si Mercado Pago avisa varias veces por el mismo pago (creado, aprobado, devuelto), se actualiza el mismo registro en vez de duplicarlo.
+- Solo registra pagos creados desde el sitio (`metadata.tipo` / `external_reference` `unica-…` o `mensual-…`). Otros cobros de la cuenta se ignoran con 200.
+- Si falla Mercado Pago o Sanity responde 500, y Mercado Pago reintenta solo.
+- Necesita `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `NEXT_PUBLIC_SANITY_PROJECT_ID` y `SANITY_API_WRITE_TOKEN` (token de Sanity con permiso *Editor*, sanity.io/manage → API → Tokens).
+- Mail de agradecimiento: todavía no (Mercado Pago ya le manda el comprobante al donante). Se puede sumar con Resend cuando haya dominio propio verificado.
+
+Configurarlo: en [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app) → la aplicación → *Webhooks* → URL `https://<dominio>/api/webhooks/mp` (para producción y para pruebas), evento **Pagos**. Copiar la *clave secreta* que muestra ese panel a `MP_WEBHOOK_SECRET`. El botón *Simular* del panel sirve para probar la firma: como manda un id de pago inventado, el webhook responde 200 "Ignorado: el pago no existe". Para probar de punta a punta en local hace falta un túnel https (por ejemplo, `cloudflared` o `ngrok`) apuntando a `localhost:3000`.
+
+Los avisos de suscripciones (donación mensual: activa, pausada, cancelada, pago rechazado) se suman con el issue #6.
 
 ## Variables de entorno
 
