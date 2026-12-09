@@ -121,6 +121,8 @@ export const configuracion = defineType({
       title: "Montos sugeridos - donación única ($)",
       type: "array",
       group: "donaciones",
+      description:
+        "Botones de monto en la página Doná (en pesos, sin puntos). Lo ideal son 3 a 5 montos. Mínimo $1.000: los menores no se muestran. El donante también puede escribir otro monto.",
       of: [{ type: "number" }],
     }),
     defineField({

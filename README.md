@@ -91,7 +91,19 @@ lib/                   clientes de Sanity y Mercado Pago
 
 ## Flujo de donaciones
 
-**Única:** el donante elige monto, `POST /api/donar` crea una preferencia de Checkout Pro y lo redirige a Mercado Pago. Al terminar vuelve a `/gracias`.
+**Única:** el donante elige un monto sugerido (cargado en el panel) u otro monto, `POST /api/donar` crea una preferencia de Checkout Pro y lo redirige a Mercado Pago. Al terminar vuelve a `/gracias`, que muestra un mensaje según el resultado (aprobado, pendiente, rechazado o sin completar). Ese mensaje es solo informativo: la donación se registra con el webhook, no con los parámetros de la URL.
+
+- Límites: mínimo $1.000 y máximo $5.000.000, sin centavos y en 1 pago (`lib/donaciones.ts`). El servidor valida todo de nuevo.
+- Sin `MP_ACCESS_TOKEN`, `/donar` muestra "muy pronto" y el mail de contacto en lugar del formulario. Como `/donar` es estática, después de cargar el token hay que hacer un build/deploy nuevo.
+- La preferencia no lleva `notification_url`: los avisos llegan al webhook configurado en el panel de Mercado Pago, que es el que firma con `MP_WEBHOOK_SECRET`.
+
+**Probar la donación única en sandbox:**
+
+1. En [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app) crear una aplicación (Checkout Pro) y, en *Cuentas de prueba*, un usuario **vendedor** y uno **comprador**.
+2. Con el vendedor de prueba, copiar sus credenciales de producción (`APP_USR-...`) a `MP_ACCESS_TOKEN` en `.env.local`. Al ser de un usuario de prueba, no mueven plata real.
+3. `npm run build && npm start` (o `npm run dev`), entrar a `/donar`, elegir un monto y pagar **en una ventana de incógnito** iniciando sesión con el comprador de prueba y una [tarjeta de prueba](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/additional-content/your-integrations/test/cards). El nombre del titular decide el resultado: `APRO` aprobado, `OTHE` rechazado, `CONT` pendiente.
+4. En local (`http://`) Mercado Pago no vuelve solo al sitio: usar el botón "Volver al sitio". Con una URL `https` (túnel o deploy preview, cargada en `NEXT_PUBLIC_SITE_URL`) vuelve solo cuando el pago se aprueba.
+5. Antes de lanzar: cargar las credenciales de la cuenta de la fundación en Netlify y hacer un pago real chico.
 
 **Mensual:** el donante elige monto, `POST /api/donar` crea una suscripción (preapproval) y lo redirige a Mercado Pago para registrar la tarjeta. Mercado Pago cobra todos los meses.
 

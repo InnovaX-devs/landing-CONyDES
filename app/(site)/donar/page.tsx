@@ -1,36 +1,59 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { TituloSeccion } from "@/components/Decoracion";
+import { EncabezadoPagina } from "@/components/EncabezadoPagina";
+import { FormularioDonacion } from "@/components/FormularioDonacion";
+import { montosValidos } from "@/lib/donaciones";
+import { mercadoPagoConfigurado } from "@/lib/mercadopago";
 import { getConfiguracion } from "@/lib/queries";
 
-export const metadata: Metadata = { title: "Doná | CONyDES" };
+export const metadata: Metadata = {
+  title: "Doná | CONyDES",
+  description: "Doná a la Fundación CONyDES con Mercado Pago y sumate a la conservación y el desarrollo sostenible.",
+};
 
-// Página provisoria: el botón "Doná" ya apunta acá. En los issues #5 y #6
-// se reemplaza por el formulario de donación única y mensual con Mercado Pago.
+// La donación mensual se suma en el issue #6.
 export default function DonarPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-20 text-center">
-      <TituloSeccion>Doná a la fundación</TituloSeccion>
-      <p className="mt-6 text-lg text-foreground/80">
-        Muy pronto vas a poder hacer una donación única o mensual con Mercado Pago desde esta página.
-      </p>
-      <Suspense fallback={null}>
-        <Contacto />
-      </Suspense>
+    <main className="flex-1">
+      <EncabezadoPagina titulo="Doná a la fundación">
+        <p className="mt-6 text-lg leading-relaxed text-foreground/80">
+          Tu aporte sostiene nuestro trabajo de investigación, educación ambiental y acción territorial.
+        </p>
+      </EncabezadoPagina>
+
+      <section className="px-6 pb-20">
+        <div className="mx-auto max-w-xl rounded-3xl bg-white p-6 shadow-sm sm:p-10">
+          <h2 className="mb-6 font-display text-2xl font-bold text-forest">Donación única</h2>
+          <Suspense fallback={<p className="text-foreground/70">Cargando…</p>}>
+            <Formulario />
+          </Suspense>
+        </div>
+      </section>
     </main>
   );
 }
 
-async function Contacto() {
+async function Formulario() {
   const config = await getConfiguracion();
-  if (!config?.email) return null;
-  return (
-    <p className="mt-4 text-foreground/80">
-      Mientras tanto, escribinos a{" "}
-      <a href={`mailto:${config.email}`} className="font-semibold text-forest underline underline-offset-4">
-        {config.email}
-      </a>
-      .
-    </p>
-  );
+
+  // Sin credenciales de Mercado Pago no se muestra un formulario que falle al enviarlo.
+  if (!mercadoPagoConfigurado) {
+    return (
+      <p className="text-foreground/80">
+        Muy pronto vas a poder donar con Mercado Pago desde esta página.
+        {config?.email && (
+          <>
+            {" "}
+            Mientras tanto, escribinos a{" "}
+            <a href={`mailto:${config.email}`} className="font-semibold text-forest underline underline-offset-4">
+              {config.email}
+            </a>
+            .
+          </>
+        )}
+      </p>
+    );
+  }
+
+  return <FormularioDonacion montos={montosValidos(config?.montosUnica)} />;
 }
