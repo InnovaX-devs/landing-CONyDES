@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { EJES } from "../../lib/ejes";
 
 // Campos de foto con texto alternativo (para lectores de pantalla y Google).
 const alt = defineField({
@@ -15,7 +16,8 @@ export const configuracion = defineType({
   groups: [
     { name: "inicio", title: "Inicio", default: true },
     { name: "fundacion", title: "La Fundación" },
-    { name: "contacto", title: "Contacto" },
+    { name: "ejes", title: "Ejes de trabajo" },
+    { name: "contacto", title: "Contacto y voluntariado" },
     { name: "donaciones", title: "Donaciones" },
   ],
   fields: [
@@ -60,9 +62,58 @@ export const configuracion = defineType({
       fields: [alt],
     }),
 
-    // Contacto
-    defineField({ name: "email", title: "Mail de contacto", type: "string", group: "contacto" }),
+    // Ejes de trabajo: un texto por eje (los ejes en sí son fijos, ver lib/ejes.ts).
+    ...EJES.map((eje) =>
+      defineField({
+        name: eje.campo,
+        title: eje.title,
+        type: "text",
+        rows: 4,
+        group: "ejes",
+        description: `Qué hace la fundación en ${eje.title.toLowerCase()}. Se muestra en la página Ejes de trabajo.`,
+      }),
+    ),
+
+    // Contacto y voluntariado
+    defineField({
+      name: "email",
+      title: "Mail de contacto",
+      type: "string",
+      group: "contacto",
+      validation: (r) => r.email().error("Tiene que ser un mail válido."),
+    }),
     defineField({ name: "instagram", title: "Instagram (link)", type: "url", group: "contacto" }),
+    defineField({
+      name: "whatsapp",
+      title: "WhatsApp",
+      type: "string",
+      group: "contacto",
+      description: "Opcional. Número con código de país y de área, sin 0 ni 15. Ej.: 5493584123456.",
+      validation: (r) => r.regex(/^\d{10,15}$/, { name: "solo números" }).error("Solo números, entre 10 y 15 dígitos."),
+    }),
+    defineField({
+      name: "ubicacion",
+      title: "Ubicación",
+      type: "string",
+      group: "contacto",
+      description: "Opcional. Ej.: Río Cuarto, Córdoba.",
+    }),
+    defineField({
+      name: "voluntariado",
+      title: "Voluntariado (texto)",
+      type: "text",
+      rows: 4,
+      group: "contacto",
+      description: "Cómo se puede sumar alguien como voluntario/a: qué tareas hay, qué se necesita.",
+    }),
+    defineField({
+      name: "formularioVoluntariado",
+      title: "Formulario de voluntariado (link)",
+      type: "url",
+      group: "contacto",
+      description:
+        "Opcional. Link a un formulario externo (por ejemplo, Google Forms). Si se deja vacío, el botón abre un mail.",
+    }),
 
     // Donaciones
     defineField({

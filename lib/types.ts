@@ -18,8 +18,15 @@ export type Configuracion = {
   vision?: string;
   historia?: PortableTextBlock[];
   fotoFundacion?: ImagenSanity;
+  ejeInvestigacion?: string;
+  ejeEducacion?: string;
+  ejeAccionTerritorial?: string;
   email?: string;
   instagram?: string;
+  whatsapp?: string;
+  ubicacion?: string;
+  voluntariado?: string;
+  formularioVoluntariado?: string;
   montosUnica?: number[];
   montosMensual?: number[];
 };
@@ -32,6 +39,14 @@ export type Actividad = {
   eje?: string;
   resumen?: string;
   portada?: ImagenSanity;
+};
+
+// Foto de una lista: _key la pone Sanity y sirve como key de React.
+export type FotoGaleria = ImagenSanity & { _key: string };
+
+export type ActividadCompleta = Actividad & {
+  fotos?: FotoGaleria[];
+  descripcion?: PortableTextBlock[];
 };
 
 export type Aliado = {

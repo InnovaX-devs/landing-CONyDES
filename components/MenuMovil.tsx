@@ -12,7 +12,7 @@ export function MenuMovil({ links }: { links: { href: string; label: string }[] 
   const cerrar = () => ref.current?.removeAttribute("open");
 
   return (
-    <details ref={ref} className="group md:hidden">
+    <details ref={ref} className="group lg:hidden">
       <summary
         className="flex size-10 cursor-pointer list-none items-center justify-center rounded-full text-forest hover:bg-leaf/15 [&::-webkit-details-marker]:hidden"
         aria-label="Abrir menú"

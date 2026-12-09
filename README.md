@@ -81,10 +81,12 @@ lib/                   clientes de Sanity y Mercado Pago
 
 ## Modelo de contenido (Sanity)
 
-- **Actividad:** título, fecha, fotos, descripción, eje al que pertenece.
+- **Actividad:** título, fecha, fotos, descripción, eje al que pertenece. Cada una tiene su página en `/actividades/<slug>`.
 - **Aliado:** nombre, logo, descripción, link.
 - **Integrante del equipo:** nombre, rol, foto.
-- **Configuración general:** logo, redes, mail de contacto, montos sugeridos de donación.
+- **Configuración general:** textos de Inicio y La Fundación, descripción de cada eje de trabajo, contacto (mail, WhatsApp, Instagram, ubicación), texto y formulario de voluntariado, montos sugeridos de donación.
+- **Ejes de trabajo:** son fijos y viven en `lib/ejes.ts` (Investigación, Educación ambiental, Acción territorial). Desde el panel solo se edita su descripción. Cada eje tiene su página en `/ejes/<eje>` con sus actividades.
+- **Contacto:** no hay formulario propio (necesitaría un servicio de mails). La página `/contacto` muestra los canales cargados en el panel y, para voluntariado, abre el formulario externo cargado (por ejemplo, Google Forms) o un mail con el asunto ya escrito.
 - **Donación** (solo lectura): registro de pagos y suscripciones recibidos por webhook.
 
 ## Flujo de donaciones
