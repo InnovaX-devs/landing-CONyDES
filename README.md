@@ -68,6 +68,7 @@ app/
   admin/[[...tool]]/   Sanity Studio
   api/
     donar/             crea el pago o la suscripción en Mercado Pago
+      suscripcion/     estado de una suscripción (para /gracias)
     webhooks/mp/       recibe confirmaciones de Mercado Pago
     revalidate/        recibe el webhook de Sanity
 sanity.config.ts       configuración del Studio (basePath /admin)
@@ -105,7 +106,21 @@ lib/                   clientes de Sanity y Mercado Pago
 4. En local (`http://`) Mercado Pago no vuelve solo al sitio: usar el botón "Volver al sitio". Con una URL `https` (túnel o deploy preview, cargada en `NEXT_PUBLIC_SITE_URL`) vuelve solo cuando el pago se aprueba.
 5. Antes de lanzar: cargar las credenciales de la cuenta de la fundación en Netlify y hacer un pago real chico.
 
-**Mensual:** el donante elige monto, `POST /api/donar` crea una suscripción (preapproval) y lo redirige a Mercado Pago para registrar la tarjeta. Mercado Pago cobra todos los meses.
+**Mensual:** en `/donar` el donante elige "Todos los meses", un monto (sugeridos de la donación mensual del panel, u otro) y su mail de Mercado Pago. `POST /api/donar` crea una suscripción (preapproval sin plan, en estado `pending`) y lo redirige a Mercado Pago para cargar la tarjeta y autorizarla. El primer cobro se hace al autorizar y después uno por mes, por el mismo monto. Al terminar vuelve a `/gracias?tipo=mensual&preapproval_id=...`, que consulta el estado en `GET /api/donar/suscripcion` y muestra el mensaje (de nuevo, solo informativo).
+
+- **Mail obligatorio:** Mercado Pago exige `payer_email`, y el donante tiene que entrar a Mercado Pago con la cuenta de ese mail.
+- **Estados** (`lib/mercadopago.ts`): `authorized` → activa, `pending` → pendiente (todavía no autorizó), `paused` → pausada, `cancelled` → cancelada. "Pago rechazado" es un estado de cada cobro mensual, no de la suscripción: Mercado Pago reintenta el cobro solo y, si sigue fallando, cancela la suscripción. Registrarlo es parte del webhook (#7).
+- **Cancelar:** el donante la pausa o cancela desde su cuenta de Mercado Pago (Perfil → Suscripciones). El sitio no necesita pantalla propia (habría que identificar al donante).
+- **`back_url` con https:** a diferencia de Checkout Pro, Mercado Pago no acepta direcciones de localhost para la suscripción. Para probar hace falta una URL `https` pública en `NEXT_PUBLIC_SITE_URL` (un túnel o un deploy preview).
+
+**Probar la donación mensual en sandbox:**
+
+1. Mismas credenciales del vendedor de prueba en `MP_ACCESS_TOKEN`. Comprador y vendedor tienen que ser los dos usuarios de prueba.
+2. Levantar el sitio con una URL `https` y cargarla en `NEXT_PUBLIC_SITE_URL`.
+3. En `/donar` elegir "Todos los meses", un monto y, como mail, **el del comprador de prueba** (está en *Cuentas de prueba*).
+4. En una ventana de incógnito, entrar a Mercado Pago con el comprador de prueba y autorizar con una tarjeta de prueba (titular `APRO`). Al volver, `/gracias` tiene que decir que la suscripción quedó activa.
+5. Volver sin terminar (o cerrar Mercado Pago y abrir `/gracias?tipo=mensual&preapproval_id=<id>`) muestra "todavía no está confirmada". Pausar o cancelar la suscripción desde la cuenta del comprador y recargar `/gracias` muestra "no está activa".
+6. Ver la suscripción y sus cobros en el panel del vendedor de prueba (Suscripciones).
 
 **Webhooks:** `/api/webhooks/mp` recibe los avisos (pago aprobado, rechazado, suscripción cancelada). Hay que validar la firma antes de procesar y guardar el registro en Sanity. Los estados de la suscripción (activa, pausada, cancelada, pago rechazado) hay que manejarlos y probarlos bien.
 

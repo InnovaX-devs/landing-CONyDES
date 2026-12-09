@@ -11,7 +11,6 @@ export const metadata: Metadata = {
   description: "Doná a la Fundación CONyDES con Mercado Pago y sumate a la conservación y el desarrollo sostenible.",
 };
 
-// La donación mensual se suma en el issue #6.
 export default function DonarPage() {
   return (
     <main className="flex-1">
@@ -23,7 +22,7 @@ export default function DonarPage() {
 
       <section className="px-6 pb-20">
         <div className="mx-auto max-w-xl rounded-3xl bg-white p-6 shadow-sm sm:p-10">
-          <h2 className="mb-6 font-display text-2xl font-bold text-forest">Donación única</h2>
+          <h2 className="mb-6 font-display text-2xl font-bold text-forest">Elegí cómo donar</h2>
           <Suspense fallback={<p className="text-foreground/70">Cargando…</p>}>
             <Formulario />
           </Suspense>
@@ -56,5 +55,11 @@ async function Formulario() {
   }
 
   const minimo = minimoEfectivo(config?.montoMinimo);
-  return <FormularioDonacion montos={montosValidos(config?.montosUnica, minimo)} minimo={minimo} />;
+  return (
+    <FormularioDonacion
+      montosUnica={montosValidos(config?.montosUnica, minimo)}
+      montosMensual={montosValidos(config?.montosMensual, minimo)}
+      minimo={minimo}
+    />
+  );
 }
