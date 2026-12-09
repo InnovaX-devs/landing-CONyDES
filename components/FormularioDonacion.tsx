@@ -1,11 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatoPesos, MONTO_MINIMO, validarMonto } from "@/lib/donaciones";
+import { formatoPesos, validarMonto } from "@/lib/donaciones";
 
-// Formulario de donación única: montos sugeridos (del panel) + monto libre.
+// Formulario de donación única: montos sugeridos y monto mínimo (los dos del panel) + monto libre.
 // Al enviar, /api/donar crea el pago y se redirige al donante a Mercado Pago.
-export function FormularioDonacion({ montos }: { montos: number[] }) {
+export function FormularioDonacion({ montos, minimo }: { montos: number[]; minimo: number }) {
   const idOtro = useId();
   const idError = useId();
   // Arranca con el monto sugerido del medio (o en "otro monto" si no hay sugeridos).
@@ -18,7 +18,7 @@ export function FormularioDonacion({ montos }: { montos: number[] }) {
 
   async function donar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const validacion = validarMonto(elegido === "otro" ? otro : elegido);
+    const validacion = validarMonto(elegido === "otro" ? otro : elegido, minimo);
     if ("error" in validacion) {
       setError(validacion.error);
       return;
@@ -92,16 +92,16 @@ export function FormularioDonacion({ montos }: { montos: number[] }) {
               id={idOtro}
               type="number"
               inputMode="numeric"
-              min={MONTO_MINIMO}
+              min={minimo}
               step={1}
               value={otro}
               onChange={(e) => setOtro(e.target.value)}
-              placeholder={String(MONTO_MINIMO)}
+              placeholder={String(minimo)}
               className="w-full bg-transparent px-2 py-3 text-lg outline-none"
               autoFocus={montos.length > 0}
             />
           </div>
-          <p className="mt-1 text-sm text-foreground/70">Mínimo {formatoPesos.format(MONTO_MINIMO)}.</p>
+          <p className="mt-1 text-sm text-foreground/70">Mínimo {formatoPesos.format(minimo)}.</p>
         </div>
       )}
 

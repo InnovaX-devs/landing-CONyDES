@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { validarMonto } from "@/lib/donaciones";
+import { minimoEfectivo, validarMonto } from "@/lib/donaciones";
 import { crearDonacionUnica, mercadoPagoConfigurado } from "@/lib/mercadopago";
+import { getConfiguracion } from "@/lib/queries";
 
 // Recibe { tipo, monto } del formulario de /donar, crea el pago en Mercado Pago
 // y devuelve { url } para redirigir al donante. La tarjeta se carga en Mercado Pago:
@@ -24,7 +25,9 @@ export async function POST(req: NextRequest) {
     return error("Tipo de donación inválido.", 400);
   }
 
-  const validacion = validarMonto(montoRecibido);
+  // El mínimo se lee del panel (consulta cacheada; se actualiza con el webhook de Sanity).
+  const minimo = minimoEfectivo((await getConfiguracion())?.montoMinimo);
+  const validacion = validarMonto(montoRecibido, minimo);
   if ("error" in validacion) {
     return error(validacion.error, 400);
   }

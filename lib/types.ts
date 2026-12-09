@@ -27,6 +27,7 @@ export type Configuracion = {
   ubicacion?: string;
   voluntariado?: string;
   formularioVoluntariado?: string;
+  montoMinimo?: number;
   montosUnica?: number[];
   montosMensual?: number[];
 };

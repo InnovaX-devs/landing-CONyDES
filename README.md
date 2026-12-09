@@ -84,7 +84,7 @@ lib/                   clientes de Sanity y Mercado Pago
 - **Actividad:** título, fecha, fotos, descripción, eje al que pertenece. Cada una tiene su página en `/actividades/<slug>`.
 - **Aliado:** nombre, logo, descripción, link.
 - **Integrante del equipo:** nombre, rol, foto.
-- **Configuración general:** textos de Inicio y La Fundación, descripción de cada eje de trabajo, contacto (mail, WhatsApp, Instagram, ubicación), texto y formulario de voluntariado, montos sugeridos de donación.
+- **Configuración general:** monto mínimo de donación, textos de Inicio y La Fundación, descripción de cada eje de trabajo, contacto (mail, WhatsApp, Instagram, ubicación), texto y formulario de voluntariado, montos sugeridos de donación.
 - **Ejes de trabajo:** son fijos y viven en `lib/ejes.ts` (Investigación, Educación ambiental, Acción territorial). Desde el panel solo se edita su descripción. Cada eje tiene su página en `/ejes/<eje>` con sus actividades.
 - **Contacto:** no hay formulario propio (necesitaría un servicio de mails). La página `/contacto` muestra los canales cargados en el panel y, para voluntariado, abre el formulario externo cargado (por ejemplo, Google Forms) o un mail con el asunto ya escrito.
 - **Donación** (solo lectura): registro de pagos y suscripciones recibidos por webhook.
@@ -93,7 +93,7 @@ lib/                   clientes de Sanity y Mercado Pago
 
 **Única:** el donante elige un monto sugerido (cargado en el panel) u otro monto, `POST /api/donar` crea una preferencia de Checkout Pro y lo redirige a Mercado Pago. Al terminar vuelve a `/gracias`, que muestra un mensaje según el resultado (aprobado, pendiente, rechazado o sin completar). Ese mensaje es solo informativo: la donación se registra con el webhook, no con los parámetros de la URL.
 
-- Límites: mínimo $1.000 y máximo $5.000.000, sin centavos y en 1 pago (`lib/donaciones.ts`). El servidor valida todo de nuevo.
+- Límites: el **monto mínimo** y los **montos sugeridos** los define la fundación en `/admin` → Configuración general → Donaciones (si el mínimo queda vacío se usa $1.000; no puede ser menor a $100). El máximo es fijo, $5.000.000. Sin centavos y en 1 pago (`lib/donaciones.ts`). El servidor valida todo de nuevo con el mínimo del panel.
 - Sin `MP_ACCESS_TOKEN`, `/donar` muestra "muy pronto" y el mail de contacto en lugar del formulario. Como `/donar` es estática, después de cargar el token hay que hacer un build/deploy nuevo.
 - La preferencia no lleva `notification_url`: los avisos llegan al webhook configurado en el panel de Mercado Pago, que es el que firma con `MP_WEBHOOK_SECRET`.
 

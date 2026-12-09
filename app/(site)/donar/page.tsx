@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EncabezadoPagina } from "@/components/EncabezadoPagina";
 import { FormularioDonacion } from "@/components/FormularioDonacion";
-import { montosValidos } from "@/lib/donaciones";
+import { minimoEfectivo, montosValidos } from "@/lib/donaciones";
 import { mercadoPagoConfigurado } from "@/lib/mercadopago";
 import { getConfiguracion } from "@/lib/queries";
 
@@ -55,5 +55,6 @@ async function Formulario() {
     );
   }
 
-  return <FormularioDonacion montos={montosValidos(config?.montosUnica)} />;
+  const minimo = minimoEfectivo(config?.montoMinimo);
+  return <FormularioDonacion montos={montosValidos(config?.montosUnica, minimo)} minimo={minimo} />;
 }
