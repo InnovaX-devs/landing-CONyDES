@@ -1,11 +1,18 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { guardarDonacion, registroDesdePago } from "@/lib/registroDonaciones";
-import { firmaWebhookValida, mercadoPagoConfigurado, obtenerPago } from "@/lib/mercadopago";
+import {
+  firmaWebhookValida,
+  mercadoPagoConfigurado,
+  obtenerCobroSuscripcion,
+  obtenerPago,
+  obtenerSuscripcion,
+} from "@/lib/mercadopago";
+import { guardarSuscripcion, registroDesdeCobro, registroDesdeSuscripcion } from "@/lib/registroSuscripciones";
 import { escrituraConfigurada } from "@/sanity/lib/escritura";
 
 // Webhook de Mercado Pago. Se configura en Tus integraciones → la aplicación → Webhooks:
-// URL https://<dominio>/api/webhooks/mp, evento "Pagos". La clave secreta que muestra
-// ese panel va en MP_WEBHOOK_SECRET.
+// URL https://<dominio>/api/webhooks/mp, eventos "Pagos" y "Planes y suscripciones" (donación mensual).
+// La clave secreta que muestra ese panel va en MP_WEBHOOK_SECRET.
 //
 // Mercado Pago reintenta mientras no reciba 200/201, así que:
 // - 401 si la firma no es válida (no viene de Mercado Pago),
@@ -39,7 +46,11 @@ export async function POST(req: NextRequest) {
     return respuesta("Firma inválida", 401);
   }
 
-  // Las suscripciones (donación mensual) se suman con el issue #6.
+  // Donación mensual: cambios de estado de la suscripción y cobros mensuales.
+  if (dataId && (tipo === "subscription_preapproval" || tipo === "subscription_authorized_payment")) {
+    return procesarAvisoSuscripcion(tipo, dataId);
+  }
+
   if (tipo !== "payment" || !dataId) {
     return respuesta(`Ignorado: ${tipo ?? "sin tipo"}`);
   }
@@ -55,6 +66,44 @@ export async function POST(req: NextRequest) {
     return respuesta(`Registrado: ${registro._id} (${registro.estado})`);
   } catch (e) {
     console.error(`[webhook mp] Error al procesar el pago ${dataId}:`, e);
+    return respuesta("Error al procesar el aviso", 500);
+  }
+}
+
+// Avisos de la donación mensual. Igual que con los pagos, no se confía en el aviso:
+// se consulta la suscripción (o el cobro) a Mercado Pago y se guarda lo que responde.
+// - subscription_preapproval: la suscripción se activó, se pausó o se canceló (data.id = id de la suscripción).
+// - subscription_authorized_payment: un cobro mensual, aprobado o rechazado (data.id = id del cobro).
+async function procesarAvisoSuscripcion(
+  tipo: "subscription_preapproval" | "subscription_authorized_payment",
+  dataId: string,
+) {
+  try {
+    if (tipo === "subscription_preapproval") {
+      const suscripcion = await obtenerSuscripcion(dataId);
+      if (!suscripcion) return respuesta("Ignorado: la suscripción no existe");
+
+      const registro = registroDesdeSuscripcion(suscripcion);
+      if (!registro) return respuesta("Ignorado: la suscripción no es del sitio o sigue pendiente");
+
+      await guardarSuscripcion(registro);
+      return respuesta(`Registrado: ${registro._id} (${registro.estado})`);
+    }
+
+    const cobro = await obtenerCobroSuscripcion(dataId);
+    if (!cobro) return respuesta("Ignorado: el cobro no existe");
+    if (!cobro.preapproval_id) return respuesta("Ignorado: el cobro no tiene suscripción");
+
+    const suscripcion = await obtenerSuscripcion(cobro.preapproval_id);
+    if (!suscripcion) return respuesta("Ignorado: la suscripción del cobro no existe");
+
+    const registro = registroDesdeCobro(cobro, suscripcion);
+    if (!registro) return respuesta("Ignorado: el cobro no tiene pago todavía o no es del sitio");
+
+    await guardarDonacion(registro);
+    return respuesta(`Registrado: ${registro._id} (${registro.estado})`);
+  } catch (e) {
+    console.error(`[webhook mp] Error al procesar el aviso ${tipo} ${dataId}:`, e);
     return respuesta("Error al procesar el aviso", 500);
   }
 }

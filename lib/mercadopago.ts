@@ -94,7 +94,8 @@ export async function crearDonacionMensual({ monto, email, sitio }: { monto: num
 }
 
 // Estados de una suscripción en Mercado Pago, traducidos a los nuestros.
-// "Pago rechazado" no es un estado de la suscripción sino de cada cobro mensual: lo avisa el webhook (#7).
+// "Pago rechazado" no es un estado de la suscripción sino de cada cobro mensual: lo registra el webhook
+// como una donación mensual con estado "rejected".
 export type EstadoSuscripcion = "activa" | "pendiente" | "pausada" | "cancelada" | "desconocida";
 
 export function traducirEstadoSuscripcion(status: string | undefined): EstadoSuscripcion {
@@ -112,14 +113,62 @@ export function traducirEstadoSuscripcion(status: string | undefined): EstadoSus
   }
 }
 
-/** Consulta en Mercado Pago el estado actual de una suscripción. */
+/** Consulta en Mercado Pago el estado actual de una suscripción (para /gracias). */
 export async function consultarSuscripcion(id: string) {
-  if (!config) throw new Error("Falta MP_ACCESS_TOKEN");
-  const suscripcion = await new PreApproval(config).get({ id });
+  const suscripcion = await obtenerSuscripcion(id);
   return {
-    estado: traducirEstadoSuscripcion(suscripcion.status),
-    monto: suscripcion.auto_recurring?.transaction_amount ?? null,
+    estado: traducirEstadoSuscripcion(suscripcion?.status),
+    monto: suscripcion?.auto_recurring?.transaction_amount ?? null,
   };
+}
+
+/**
+ * Trae una suscripción (preapproval) de Mercado Pago. Devuelve null si no existe
+ * (por ejemplo, un id inventado). Cualquier otro error se propaga.
+ */
+export async function obtenerSuscripcion(id: string) {
+  if (!config) throw new Error("Falta MP_ACCESS_TOKEN");
+  try {
+    return await new PreApproval(config).get({ id });
+  } catch (e) {
+    if (typeof e === "object" && e !== null && "status" in e && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/**
+ * Cobro mensual de una suscripción ("authorized payment"), tal como lo devuelve
+ * GET /authorized_payments/<id>. Solo los campos que se usan.
+ * - status: scheduled (programado), processed (cobrado o con resultado), recycling (rechazado, se reintenta), cancelled.
+ * - payment: el pago que generó el cobro; no existe mientras está programado.
+ */
+export type CobroSuscripcion = {
+  id: number | string;
+  preapproval_id?: string;
+  status?: string;
+  transaction_amount?: number;
+  external_reference?: string;
+  date_created?: string;
+  last_modified?: string;
+  debit_date?: string;
+  payment?: { id?: number | string; status?: string; status_detail?: string } | null;
+};
+
+/**
+ * Trae un cobro mensual de una suscripción. El SDK no tiene cliente para este recurso,
+ * así que se consulta la API directo con el mismo access token.
+ * Devuelve null si no existe; cualquier otro error se propaga.
+ */
+export async function obtenerCobroSuscripcion(id: string): Promise<CobroSuscripcion | null> {
+  if (!accessToken) throw new Error("Falta MP_ACCESS_TOKEN");
+  const res = await fetch(`https://api.mercadopago.com/authorized_payments/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Mercado Pago respondió ${res.status} al consultar el cobro ${id}`);
+  return (await res.json()) as CobroSuscripcion;
 }
 
 /**

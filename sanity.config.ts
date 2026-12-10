@@ -30,6 +30,7 @@ export default defineConfig({
             S.documentTypeListItem("integrante").title("Equipo"),
             S.divider(),
             S.documentTypeListItem("donacion").title("Donaciones (registro)"),
+            S.documentTypeListItem("suscripcion").title("Donaciones mensuales (suscripciones)"),
           ]),
     }),
     visionTool({ defaultApiVersion: apiVersion }),
