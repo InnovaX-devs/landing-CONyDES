@@ -147,6 +147,8 @@ export const configuracion = defineType({
       title: "Montos sugeridos - donación mensual ($)",
       type: "array",
       group: "donaciones",
+      description:
+        "Botones de monto para quien elige donar todos los meses (en pesos, sin puntos). Suelen ser más bajos que los de la donación única. El mínimo es el mismo.",
       of: [{ type: "number" }],
       validation: (r) => r.custom(validarMontosSugeridos),
     }),

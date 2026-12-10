@@ -1,20 +1,44 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatoPesos, validarMonto } from "@/lib/donaciones";
+import { formatoPesos, validarEmail, validarMonto } from "@/lib/donaciones";
 
-// Formulario de donación única: montos sugeridos y monto mínimo (los dos del panel) + monto libre.
-// Al enviar, /api/donar crea el pago y se redirige al donante a Mercado Pago.
-export function FormularioDonacion({ montos, minimo }: { montos: number[]; minimo: number }) {
+type Tipo = "unica" | "mensual";
+
+// Monto sugerido del medio (o "otro monto" si no hay sugeridos).
+function montoInicial(montos: number[]): number | "otro" {
+  return montos[Math.floor(montos.length / 2)] ?? "otro";
+}
+
+// Formulario de donación: única o mensual, montos sugeridos y monto mínimo (del panel) + monto libre.
+// Al enviar, /api/donar crea el pago o la suscripción y se redirige al donante a Mercado Pago.
+export function FormularioDonacion({
+  montosUnica,
+  montosMensual,
+  minimo,
+}: {
+  montosUnica: number[];
+  montosMensual: number[];
+  minimo: number;
+}) {
   const idOtro = useId();
+  const idEmail = useId();
   const idError = useId();
-  // Arranca con el monto sugerido del medio (o en "otro monto" si no hay sugeridos).
-  const [elegido, setElegido] = useState<number | "otro">(montos[Math.floor(montos.length / 2)] ?? "otro");
+  const [tipo, setTipo] = useState<Tipo>("unica");
+  const montos = tipo === "unica" ? montosUnica : montosMensual;
+  const [elegido, setElegido] = useState<number | "otro">(montoInicial(montosUnica));
   const [otro, setOtro] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const montoActual = elegido === "otro" ? Number(otro) || 0 : elegido;
+
+  function cambiarTipo(nuevo: Tipo) {
+    setTipo(nuevo);
+    setElegido(montoInicial(nuevo === "unica" ? montosUnica : montosMensual));
+    setError(null);
+  }
 
   async function donar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -23,6 +47,15 @@ export function FormularioDonacion({ montos, minimo }: { montos: number[]; minim
       setError(validacion.error);
       return;
     }
+    let emailValido: string | undefined;
+    if (tipo === "mensual") {
+      const validacionEmail = validarEmail(email);
+      if ("error" in validacionEmail) {
+        setError(validacionEmail.error);
+        return;
+      }
+      emailValido = validacionEmail.email;
+    }
 
     setError(null);
     setEnviando(true);
@@ -30,7 +63,7 @@ export function FormularioDonacion({ montos, minimo }: { montos: number[]; minim
       const res = await fetch("/api/donar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tipo: "unica", monto: validacion.monto }),
+        body: JSON.stringify({ tipo, monto: validacion.monto, email: emailValido }),
       });
       const datos: { url?: string; error?: string } = await res.json().catch(() => ({}));
       if (!res.ok || !datos.url) {
@@ -50,7 +83,31 @@ export function FormularioDonacion({ montos, minimo }: { montos: number[]; minim
   return (
     <form onSubmit={donar} className="space-y-6 text-left" aria-describedby={error ? idError : undefined}>
       <fieldset>
-        <legend className="mb-3 font-semibold">Elegí el monto</legend>
+        <legend className="mb-3 font-semibold">¿Cada cuánto querés donar?</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {(
+            [
+              ["unica", "Una vez"],
+              ["mensual", "Todos los meses"],
+            ] as const
+          ).map(([valor, texto]) => (
+            <label key={valor} className={`${pastilla} border-forest/40 text-forest hover:border-forest`}>
+              <input
+                type="radio"
+                name="tipo"
+                value={valor}
+                checked={tipo === valor}
+                onChange={() => cambiarTipo(valor)}
+                className="sr-only"
+              />
+              {texto}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-3 font-semibold">Elegí el monto{tipo === "mensual" && " por mes"}</legend>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {montos.map((m) => (
             <label key={m} className={`${pastilla} border-forest/40 text-forest hover:border-forest`}>
@@ -105,6 +162,26 @@ export function FormularioDonacion({ montos, minimo }: { montos: number[]; minim
         </div>
       )}
 
+      {tipo === "mensual" && (
+        <div>
+          <label htmlFor={idEmail} className="mb-2 block font-semibold">
+            Tu mail de Mercado Pago
+          </label>
+          <input
+            id={idEmail}
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nombre@ejemplo.com"
+            className="w-full rounded-2xl border-2 border-forest/40 bg-white px-4 py-3 text-lg outline-none focus:border-forest"
+          />
+          <p className="mt-1 text-sm text-foreground/70">
+            Tiene que ser el mail con el que entrás a Mercado Pago: ahí vas a cargar la tarjeta.
+          </p>
+        </div>
+      )}
+
       {error && (
         <p id={idError} role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
           {error}
@@ -119,12 +196,14 @@ export function FormularioDonacion({ montos, minimo }: { montos: number[]; minim
         {enviando
           ? "Te llevamos a Mercado Pago…"
           : montoActual > 0
-            ? `Donar ${formatoPesos.format(montoActual)}`
+            ? `Donar ${formatoPesos.format(montoActual)}${tipo === "mensual" ? " por mes" : ""}`
             : "Donar"}
       </button>
 
       <p className="text-center text-sm text-foreground/70">
         El pago se hace en Mercado Pago, de forma segura. La fundación no ve ni guarda los datos de tu tarjeta.
+        {tipo === "mensual" &&
+          " Mercado Pago te cobra el mismo monto todos los meses, y podés pausar o cancelar la donación cuando quieras desde tu cuenta (Perfil → Suscripciones)."}
       </p>
     </form>
   );

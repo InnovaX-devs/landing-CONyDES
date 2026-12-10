@@ -49,3 +49,15 @@ export function validarMonto(valor: unknown, minimo: number): { monto: number } 
 export function montosValidos(montos: number[] | undefined, minimo: number) {
   return [...new Set(montos ?? [])].filter((m) => "monto" in validarMonto(m, minimo)).sort((a, b) => a - b);
 }
+
+// Mail del donante (Mercado Pago lo pide para la donación mensual). Devuelve el mail limpio o un error.
+export function validarEmail(valor: unknown): { email: string } | { error: string } {
+  const email = typeof valor === "string" ? valor.trim().toLowerCase() : "";
+  if (email === "") {
+    return { error: "Ingresá tu mail." };
+  }
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Ingresá un mail válido." };
+  }
+  return { email };
+}
