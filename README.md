@@ -154,7 +154,7 @@ SANITY_API_WRITE_TOKEN=
 SANITY_REVALIDATE_SECRET=
 MP_ACCESS_TOKEN=
 MP_WEBHOOK_SECRET=
-RESEND_API_KEY=        # opcional
+RESEND_API_KEY=        
 ```
 
 Nunca se suben al repo. Se cargan en Netlify y en un `.env.local` propio de cada uno.
