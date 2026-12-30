@@ -43,7 +43,7 @@ export function TituloSeccion({ children, id }: { children: React.ReactNode; id?
   return (
     <div className="flex flex-col items-center text-center">
       <Rayitos />
-      <h2 id={id} className="mt-1 font-display text-3xl font-bold text-forest sm:text-4xl">
+      <h2 id={id} className="mt-1 font-display text-4xl font-extrabold text-forest sm:text-5xl">
         {children}
       </h2>
     </div>

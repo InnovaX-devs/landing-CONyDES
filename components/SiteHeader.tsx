@@ -10,6 +10,7 @@ export const LINKS = [
   { href: "/ejes", label: "Ejes de trabajo" },
   { href: "/actividades", label: "Actividades" },
   { href: "/aliados", label: "Aliados" },
+  { href: "/#sumate", label: "Sumate" },
   { href: "/contacto", label: "Contacto" },
 ];
 
@@ -45,7 +46,7 @@ export function SiteHeader() {
 
         <Link
           href="/donar"
-          className="rounded-full bg-peach px-5 py-2 font-semibold text-foreground transition hover:bg-peach/85"
+          className="rounded-full bg-peach px-6 py-3 font-bold text-foreground transition hover:bg-peach/85"
         >
           Doná
         </Link>
