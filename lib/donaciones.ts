@@ -27,6 +27,22 @@ export function minimoEfectivo(minimoPanel?: number | null) {
     : MONTO_MINIMO_POR_DEFECTO;
 }
 
+// Costo de un plantín nativo cargado en el panel (opcional). Si no está cargado, o no es un
+// monto válido, no se muestran equivalencias: así no se afirma nada que la fundación no confirmó.
+export function precioPlantinEfectivo(valor?: number | null) {
+  return typeof valor === "number" &&
+    Number.isInteger(valor) &&
+    valor >= MONTO_MINIMO_PERMITIDO &&
+    valor <= MONTO_MAXIMO
+    ? valor
+    : undefined;
+}
+
+// Cuántos plantines nativos equivale un aporte (solo enteros: no se cuentan plantines a medias).
+export function plantinesPorMonto(monto: number, precio: number) {
+  return Math.floor(monto / precio);
+}
+
 // Devuelve el monto como número entero, o un mensaje de error para mostrar.
 export function validarMonto(valor: unknown, minimo: number): { monto: number } | { error: string } {
   const monto = typeof valor === "string" && valor.trim() !== "" ? Number(valor) : valor;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatoPesos, validarEmail, validarMonto } from "@/lib/donaciones";
+import { formatoPesos, plantinesPorMonto, validarEmail, validarMonto } from "@/lib/donaciones";
 
 type Tipo = "unica" | "mensual";
 
@@ -16,10 +16,13 @@ export function FormularioDonacion({
   montosUnica,
   montosMensual,
   minimo,
+  precioPlantin,
 }: {
   montosUnica: number[];
   montosMensual: number[];
   minimo: number;
+  // Costo de un plantín nativo (del panel). Si no viene, no se muestra la equivalencia.
+  precioPlantin?: number;
 }) {
   const idOtro = useId();
   const idEmail = useId();
@@ -33,6 +36,7 @@ export function FormularioDonacion({
   const [enviando, setEnviando] = useState(false);
 
   const montoActual = elegido === "otro" ? Number(otro) || 0 : elegido;
+  const plantines = precioPlantin ? plantinesPorMonto(montoActual, precioPlantin) : 0;
 
   function cambiarTipo(nuevo: Tipo) {
     setTipo(nuevo);
@@ -159,6 +163,17 @@ export function FormularioDonacion({
             />
           </div>
           <p className="mt-1 text-sm text-foreground/70">Mínimo {formatoPesos.format(minimo)}.</p>
+        </div>
+      )}
+
+      {precioPlantin && (
+        <div aria-live="polite">
+          {plantines > 0 && (
+            <p className="rounded-2xl bg-leaf/15 px-4 py-3 text-sm font-semibold text-forest">
+              Tu aporte equivale a {plantines} {plantines === 1 ? "plantín nativo" : "plantines nativos"}
+              {tipo === "mensual" && " por mes"}.
+            </p>
+          )}
         </div>
       )}
 

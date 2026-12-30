@@ -13,7 +13,9 @@ const CONFIG_QUERY = defineQuery(
     montoMinimo, montosUnica, montosMensual,
     heroEtiqueta, heroBajada, cifras, quienesTitulo, fotoQuienes, fundadoras, proyectos,
     donarTitulo, donarTexto, donarFoto, sumateTitulo, sumateTexto, sumateFoto,
-    fotoInvestigacion, fotoEducacion, fotoAccion, tarjetasExtra, queHacemos
+    fotoInvestigacion, fotoEducacion, fotoAccion, tarjetasExtra, queHacemos,
+    lemas, mapaTitulo, mapaTexto, puntosMapa, precioPlantin,
+    "heroVideoUrl": heroVideo.asset->url
   }`,
 );
 

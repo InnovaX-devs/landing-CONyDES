@@ -19,7 +19,24 @@ export type Item = {
   foto?: ImagenSanity;
 };
 
+// Lugar del mapa de Argentina (Configuración general → Inicio → Mapa).
+export type PuntoMapa = {
+  _key: string;
+  nombre: string;
+  detalle?: string;
+  descripcion?: string;
+  lat: number;
+  lon: number;
+  enlace?: string;
+};
+
 export type Configuracion = {
+  heroVideoUrl?: string;
+  lemas?: string[];
+  mapaTitulo?: string;
+  mapaTexto?: string;
+  puntosMapa?: PuntoMapa[];
+  precioPlantin?: number;
   heroEtiqueta?: string;
   heroBajada?: string;
   cifras?: Item[];

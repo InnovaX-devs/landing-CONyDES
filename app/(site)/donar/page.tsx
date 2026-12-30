@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EncabezadoPagina } from "@/components/EncabezadoPagina";
 import { FormularioDonacion } from "@/components/FormularioDonacion";
-import { minimoEfectivo, montosValidos } from "@/lib/donaciones";
+import { minimoEfectivo, montosValidos, precioPlantinEfectivo } from "@/lib/donaciones";
 import { mercadoPagoConfigurado } from "@/lib/mercadopago";
 import { getConfiguracion } from "@/lib/queries";
 
@@ -60,6 +60,7 @@ async function Formulario() {
       montosUnica={montosValidos(config?.montosUnica, minimo)}
       montosMensual={montosValidos(config?.montosMensual, minimo)}
       minimo={minimo}
+      precioPlantin={precioPlantinEfectivo(config?.precioPlantin)}
     />
   );
 }

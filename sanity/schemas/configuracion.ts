@@ -63,6 +63,25 @@ export const configuracion = defineType({
       fields: [alt],
     }),
     defineField({
+      name: "lemas",
+      title: "Frases que rotan en la portada",
+      type: "array",
+      group: "inicio",
+      of: [{ type: "string" }],
+      description:
+        "Opcional. Con dos o más frases, la portada las va alternando cada unos segundos. Con una sola se muestra fija. Si se deja vacío se usa la Frase principal.",
+      validation: (r) => r.max(6).error("Mejor hasta 6 frases."),
+    }),
+    defineField({
+      name: "heroVideo",
+      title: "Video de fondo de la portada",
+      type: "file",
+      group: "inicio",
+      options: { accept: "video/mp4,video/webm" },
+      description:
+        "Opcional. Video corto (10 a 20 segundos), horizontal, sin sonido y liviano (idealmente menos de 10 MB, formato MP4). Se reproduce solo y en bucle detrás de la frase. Si se deja vacío se usa la foto principal, que además se ve mientras el video carga.",
+    }),
+    defineField({
       name: "presentacion",
       title: "Quiénes somos (texto corto)",
       type: "text",
@@ -79,6 +98,59 @@ export const configuracion = defineType({
       foto("fotoQuienes", "Quiénes somos: foto"),
       lista("fundadoras", "Miembros fundadoras", ["nombre", "bio"]),
       lista("proyectos", "Proyectos destacados", ["titulo"]),
+      texto("mapaTitulo", "Mapa: título"),
+      texto("mapaTexto", "Mapa: texto", "text"),
+      defineField({
+        name: "puntosMapa",
+        title: "Mapa: lugares donde trabajamos",
+        type: "array",
+        description:
+          "Cada lugar es un punto en el mapa de Argentina; al tocarlo se muestra su descripción. Si se deja vacío se muestran los cuatro planes de gestión originales. Al cargar uno, cargá la lista completa.",
+        of: [
+          {
+            type: "object",
+            fields: [
+              defineField({ name: "nombre", title: "Nombre del lugar", type: "string", validation: (r) => r.required() }),
+              defineField({
+                name: "detalle",
+                title: "Tipo de trabajo y año",
+                type: "string",
+                description: "Ej.: Plan de gestión (2023-2024) · Ucacha, Córdoba",
+              }),
+              defineField({ name: "descripcion", title: "Descripción", type: "text", rows: 3 }),
+              defineField({
+                name: "lat",
+                title: "Latitud",
+                type: "number",
+                description:
+                  "En Google Maps: clic derecho sobre el lugar y copiá el primer número que aparece. Ej.: -33.13 (en Argentina siempre es negativo).",
+                validation: (r) => r.required().min(-56).max(-21).error("Tiene que ser un número entre -56 y -21 (dentro de Argentina)."),
+              }),
+              defineField({
+                name: "lon",
+                title: "Longitud",
+                type: "number",
+                description: "El segundo número de Google Maps. Ej.: -64.35 (también negativo).",
+                validation: (r) => r.required().min(-74).max(-53).error("Tiene que ser un número entre -74 y -53 (dentro de Argentina)."),
+              }),
+              defineField({
+                name: "enlace",
+                title: "Link para saber más",
+                type: "string",
+                description:
+                  "Opcional. Una página con más información del proyecto (empieza con https://). Para enlazar a Proyectos destacados de esta misma página, escribí #proyectos-destacados.",
+                validation: (r) =>
+                  r.custom((valor) =>
+                    !valor || valor.startsWith("#") || /^https?:\/\/\S+$/.test(valor)
+                      ? true
+                      : "Tiene que empezar con https:// (o ser #proyectos-destacados).",
+                  ),
+              }),
+            ],
+            preview: { select: { title: "nombre", subtitle: "detalle" } },
+          },
+        ],
+      }),
       texto("donarTitulo", "Donación: título"),
       texto("donarTexto", "Donación: texto", "text"),
       foto("donarFoto", "Donación: foto de fondo"),
@@ -202,6 +274,21 @@ export const configuracion = defineType({
         "Botones de monto para quien elige donar todos los meses (en pesos, sin puntos). Suelen ser más bajos que los de la donación única. El mínimo es el mismo.",
       of: [{ type: "number" }],
       validation: (r) => r.custom(validarMontosSugeridos),
+    }),
+
+    defineField({
+      name: "precioPlantin",
+      title: "Costo de un plantín nativo ($)",
+      type: "number",
+      group: "donaciones",
+      description:
+        "Opcional. Si lo cargás, el formulario de donación muestra a cuántos plantines nativos equivale el aporte elegido (por ejemplo, con 5000, una donación de $10.000 equivale a 2). Usá el costo real: si se deja vacío no se muestra ninguna equivalencia.",
+      validation: (r) =>
+        r
+          .integer()
+          .min(MONTO_MINIMO_PERMITIDO)
+          .max(MONTO_MAXIMO)
+          .error(`Un número entero entre ${formatoPesos.format(MONTO_MINIMO_PERMITIDO)} y ${formatoPesos.format(MONTO_MAXIMO)}.`),
     }),
 
     // El logo del sitio es fijo (public/marca). Se oculta para no confundir;

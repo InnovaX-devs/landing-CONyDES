@@ -3,13 +3,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Mancha, Rayitos, TituloSeccion } from "@/components/Decoracion";
 import { FormularioDonacion } from "@/components/FormularioDonacion";
+import { HeroVideo } from "@/components/HeroVideo";
 import { FotoSanity } from "@/components/ImagenSanity";
+import { LemasRotativos } from "@/components/LemasRotativos";
+import { MapaArgentina } from "@/components/MapaArgentina";
 import { TarjetaActividad } from "@/components/TarjetaActividad";
-import { minimoEfectivo, montosValidos } from "@/lib/donaciones";
+import { minimoEfectivo, montosValidos, precioPlantinEfectivo } from "@/lib/donaciones";
 import { EJES } from "@/lib/ejes";
 import { mercadoPagoConfigurado } from "@/lib/mercadopago";
 import { getAliados, getConfiguracion, getEquipo, getUltimasActividades } from "@/lib/queries";
-import type { Configuracion, ImagenSanity, Item } from "@/lib/types";
+import type { Configuracion, ImagenSanity, Item, PuntoMapa } from "@/lib/types";
 import cascada from "@/public/fotos/cascada.jpg";
 import flores from "@/public/fotos/flores.jpg";
 import heroFoto from "@/public/fotos/hero.jpg";
@@ -56,6 +59,50 @@ function Foto({ imagen, respaldo, alt = "", sizes, className = "" }: {
   return respaldo ? <Image src={respaldo} alt={alt} fill sizes={sizes} className={`object-cover ${className}`} /> : null;
 }
 
+// Frases de la portada (documento de textos de la fundación). Se usan si en /admin no se cargó ninguna.
+const LEMAS = [
+  "El territorio que habitamos, el futuro que construimos.",
+  "Conservar para cuidar, desarrollar para crecer.",
+  "Conservación en territorio, desarrollo con sentido.",
+];
+
+const MAPA_TEXTO =
+  "Trabajamos en el Espinal porque es el lugar que habitamos, conocemos y nos inspira. Pero nuestra mirada no se limita a una sola región. Los principios que nos guían pueden aplicarse a distintos ecosistemas y paisajes.";
+
+// Planes de gestión realizados. Las coordenadas son aproximadas (centro de la localidad o del área
+// protegida): se pueden ajustar en /admin → Configuración general → Inicio → Mapa.
+const PUNTOS: PuntoMapa[] = [
+  {
+    _key: "chocancharava",
+    nombre: "Reserva Provincial de Uso Múltiple Corredor del Chocancharava",
+    detalle: "Plan de gestión (2026)",
+    lat: -33.12,
+    lon: -64.35,
+    enlace: "#proyectos-destacados",
+  },
+  {
+    _key: "la-felipa",
+    nombre: "Reserva Natural de Fauna Laguna La Felipa",
+    detalle: "Plan de gestión (2023-2024) · Ucacha, Córdoba",
+    lat: -33.03,
+    lon: -63.5,
+  },
+  {
+    _key: "la-quebrada",
+    nombre: "Reserva Hídrica Provincial Parque La Quebrada",
+    detalle: "Plan de gestión (2021-2023) · Río Ceballos, Córdoba",
+    lat: -31.17,
+    lon: -64.32,
+  },
+  {
+    _key: "talampaya",
+    nombre: "Parque Nacional Talampaya",
+    detalle: "Plan de gestión (2017-2018) · La Rioja",
+    lat: -29.83,
+    lon: -67.83,
+  },
+];
+
 const FUNDADORAS = [
   { _key: "en", nombre: "Evangelina Natale", bio: "Doctora en Ciencias Biológicas y Magíster en Manejo de Vida Silvestre. Docente de la UNRC, investigadora del CONICET." },
   { _key: "jj", nombre: "Julia Junquera", bio: "Licenciada en Ciencias Biológicas y Magíster en Manejo de Vida Silvestre. Docente del Colegio Santa Eufrasia." },
@@ -82,7 +129,10 @@ export default function Home() {
 }
 
 function Hero({ config }: { config?: Configuracion | null }) {
-  const lema = config?.lema ?? "Conservación y desarrollo sostenible";
+  // Prioridad: frases que rotan cargadas en /admin → la frase principal → las tres frases originales.
+  const lemasCargados = (config?.lemas ?? []).map((l) => l?.trim()).filter(Boolean);
+  const lemaUnico = config?.lema?.trim();
+  const lemas = lemasCargados.length ? lemasCargados : lemaUnico ? [lemaUnico] : LEMAS;
   return (
     <section className="relative isolate overflow-hidden text-white">
       {config?.heroImagen?.asset ? (
@@ -90,11 +140,14 @@ function Hero({ config }: { config?: Configuracion | null }) {
       ) : (
         <Image src={heroFoto} alt="" fill sizes="100vw" loading="eager" fetchPriority="high" className="-z-20 object-cover" />
       )}
+      {config?.heroVideoUrl && <HeroVideo url={config.heroVideoUrl} />}
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#284a33]/95 via-forest/70 to-forest/5" />
       <div className={`${contenedor} pt-24 pb-36`}>
         <div className="max-w-2xl space-y-6">
           <p className="w-fit rounded-full bg-peach px-4 py-2 text-sm font-bold text-foreground">{config?.heroEtiqueta ?? "¡Comienza una nueva etapa!"}</p>
-          <h1 className="font-display text-5xl leading-[1.05] font-extrabold tracking-tight sm:text-6xl">{lema}</h1>
+          <h1 className="font-display text-5xl leading-[1.05] font-extrabold tracking-tight sm:text-6xl">
+            {lemas.length > 1 ? <LemasRotativos lemas={lemas} /> : lemas[0]}
+          </h1>
           <p className="text-xl leading-relaxed text-white/90">
             {config?.heroBajada ?? "Protegemos y regeneramos el patrimonio natural y cultural del Espinal desde Río Cuarto, Córdoba."}
           </p>
@@ -132,6 +185,10 @@ async function Contenido() {
   const equipo = equipoCargado.length ? equipoCargado : EQUIPO;
   const aliados = aliadosCargados.length ? aliadosCargados : ALIADOS;
   const minimo = minimoEfectivo(config?.montoMinimo);
+  const puntosCargados = (config?.puntosMapa ?? []).filter(
+    (p) => p.nombre && Number.isFinite(p.lat) && Number.isFinite(p.lon),
+  );
+  const puntosMapa = puntosCargados.length ? puntosCargados : PUNTOS;
 
   return (
     <>
@@ -167,7 +224,7 @@ async function Contenido() {
             </div>
           ))}
         </div>
-        <div className={`${tarjeta} space-y-5 p-8`}>
+        <div id="proyectos-destacados" className={`${tarjeta} scroll-mt-24 space-y-5 p-8`}>
           <h3 className="text-2xl font-extrabold text-forest">Proyectos destacados</h3>
           {(config?.proyectos?.length ? config.proyectos : PROYECTOS).map((p: Item, i) => (
             <div key={p._key} className="flex items-center gap-4">
@@ -178,6 +235,12 @@ async function Contenido() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section id="donde-trabajamos" className={`${contenedor} space-y-10 pb-20`}>
+        <TituloSeccion>{config?.mapaTitulo ?? "Dónde trabajamos"}</TituloSeccion>
+        <p className="mx-auto max-w-2xl text-center text-lg leading-relaxed">{config?.mapaTexto ?? MAPA_TEXTO}</p>
+        <MapaArgentina puntos={puntosMapa} />
       </section>
 
       <section className="bg-leaf/10 py-20">
@@ -263,6 +326,7 @@ async function Contenido() {
                 montosUnica={montosValidos(config?.montosUnica, minimo)}
                 montosMensual={montosValidos(config?.montosMensual, minimo)}
                 minimo={minimo}
+                precioPlantin={precioPlantinEfectivo(config?.precioPlantin)}
               />
             ) : (
               <Link href="/donar" className="block rounded-full bg-peach p-4 text-center text-lg font-extrabold">Quiero donar</Link>
