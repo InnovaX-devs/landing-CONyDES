@@ -10,7 +10,10 @@ const CONFIG_QUERY = defineQuery(
     nombre, lema, heroImagen, presentacion, mision, vision, historia, fotoFundacion,
     ejeInvestigacion, ejeEducacion, ejeAccionTerritorial,
     email, instagram, whatsapp, ubicacion, voluntariado, formularioVoluntariado,
-    montoMinimo, montosUnica, montosMensual
+    montoMinimo, montosUnica, montosMensual,
+    heroEtiqueta, heroBajada, cifras, quienesTitulo, fotoQuienes, fundadoras, proyectos,
+    donarTitulo, donarTexto, donarFoto, sumateTitulo, sumateTexto, sumateFoto,
+    fotoInvestigacion, fotoEducacion, fotoAccion, tarjetasExtra, queHacemos
   }`,
 );
 

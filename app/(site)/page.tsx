@@ -9,7 +9,7 @@ import { minimoEfectivo, montosValidos } from "@/lib/donaciones";
 import { EJES } from "@/lib/ejes";
 import { mercadoPagoConfigurado } from "@/lib/mercadopago";
 import { getAliados, getConfiguracion, getEquipo, getUltimasActividades } from "@/lib/queries";
-import type { Configuracion } from "@/lib/types";
+import type { Configuracion, ImagenSanity, Item } from "@/lib/types";
 import cascada from "@/public/fotos/cascada.jpg";
 import flores from "@/public/fotos/flores.jpg";
 import heroFoto from "@/public/fotos/hero.jpg";
@@ -48,6 +48,23 @@ const ALIADOS = [
   "Municipalidad de Las Higueras", "Fundación BioRed", "EcoNova Consultora Ambiental",
 ].map((nombre) => ({ _id: nombre, nombre }));
 
+// Foto cargada en /admin; si no hay, la original. El contenedor debe ser relative.
+function Foto({ imagen, respaldo, alt = "", sizes, className = "" }: {
+  imagen?: ImagenSanity; respaldo?: StaticImageData; alt?: string; sizes: string; className?: string;
+}) {
+  if (imagen?.asset) return <FotoSanity imagen={imagen} alt={alt} sizes={sizes} className={className} />;
+  return respaldo ? <Image src={respaldo} alt={alt} fill sizes={sizes} className={`object-cover ${className}`} /> : null;
+}
+
+const FUNDADORAS = [
+  { _key: "en", nombre: "Evangelina Natale", bio: "Doctora en Ciencias Biológicas y Magíster en Manejo de Vida Silvestre. Docente de la UNRC, investigadora del CONICET." },
+  { _key: "jj", nombre: "Julia Junquera", bio: "Licenciada en Ciencias Biológicas y Magíster en Manejo de Vida Silvestre. Docente del Colegio Santa Eufrasia." },
+];
+const PROYECTOS = [
+  { _key: "p1", titulo: "Plan de Gestión de la Reserva Provincial de Uso Múltiple Corredor del Chocancharava" },
+  { _key: "p2", titulo: "Propuesta educativa y aula didáctica de la Reserva Natural Urbana Bosque Autóctono El Espinal" },
+];
+
 const contenedor = "mx-auto max-w-6xl px-6";
 const tarjeta = "rounded-3xl bg-white shadow-[0_6px_24px_rgba(63,113,79,0.08)]";
 
@@ -76,10 +93,10 @@ function Hero({ config }: { config?: Configuracion | null }) {
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#284a33]/95 via-forest/70 to-forest/5" />
       <div className={`${contenedor} pt-24 pb-36`}>
         <div className="max-w-2xl space-y-6">
-          <p className="w-fit rounded-full bg-peach px-4 py-2 text-sm font-bold text-foreground">¡Comienza una nueva etapa!</p>
+          <p className="w-fit rounded-full bg-peach px-4 py-2 text-sm font-bold text-foreground">{config?.heroEtiqueta ?? "¡Comienza una nueva etapa!"}</p>
           <h1 className="font-display text-5xl leading-[1.05] font-extrabold tracking-tight sm:text-6xl">{lema}</h1>
           <p className="text-xl leading-relaxed text-white/90">
-            Protegemos y regeneramos el patrimonio natural y cultural del Espinal desde Río Cuarto, Córdoba.
+            {config?.heroBajada ?? "Protegemos y regeneramos el patrimonio natural y cultural del Espinal desde Río Cuarto, Córdoba."}
           </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/donar" className="rounded-full bg-peach px-9 py-4 font-bold text-foreground hover:bg-peach/85">Doná</Link>
@@ -88,10 +105,14 @@ function Hero({ config }: { config?: Configuracion | null }) {
             </Link>
           </div>
         </div>
-        <div className="mt-14 w-fit max-w-xs rounded-2xl border border-background/35 bg-background/15 px-6 py-5">
-          <p className="text-4xl font-extrabold text-peach">2</p>
-          <p className="mt-1 text-sm">reservas acompañadas con planes de gestión y educación</p>
-        </div>
+        <ul className="mt-14 flex flex-wrap gap-4">
+          {(config?.cifras?.length ? config.cifras : [{ _key: "r", numero: "2", texto: "reservas acompañadas con planes de gestión y educación" }]).map((c) => (
+            <li key={c._key} className="max-w-xs rounded-2xl border border-background/35 bg-background/15 px-6 py-5">
+              <p className="text-4xl font-extrabold text-peach">{c.numero}</p>
+              <p className="mt-1 text-sm">{c.texto}</p>
+            </li>
+          ))}
+        </ul>
       </div>
       <svg viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" className="absolute -bottom-px left-0 h-[70px] w-full text-background">
         <path d="M0,48 C240,92 480,8 760,36 C1040,64 1220,22 1440,40 L1440,80 L0,80 Z" fill="currentColor" />
@@ -117,7 +138,7 @@ async function Contenido() {
       <section className={`${contenedor} grid items-center gap-16 py-20 lg:grid-cols-2`}>
         <div className="space-y-6">
           <Rayitos />
-          <h2 className="font-display text-4xl font-extrabold text-forest sm:text-5xl">¡Conocé quiénes somos!</h2>
+          <h2 className="font-display text-4xl font-extrabold text-forest sm:text-5xl">{config?.quienesTitulo ?? "¡Conocé quiénes somos!"}</h2>
           {config?.presentacion && <p className="text-lg leading-relaxed whitespace-pre-line">{config.presentacion}</p>}
           {[["Misión", config?.mision ?? MISION, "border-peach"], ["Visión", config?.vision ?? VISION, "border-leaf"]].map(([titulo, texto, borde]) => (
             <div key={titulo} className={`${tarjeta} ${borde} border-t-4 p-7`}>
@@ -129,32 +150,31 @@ async function Contenido() {
         <div className="relative isolate h-[520px]">
           <Mancha forma="a" color="peach" className="-top-10 -right-10 -z-10 size-56" />
           <Mancha forma="b" color="leaf" className="-bottom-9 -left-9 -z-10 size-44" />
-          <Image src={valle} alt="Valle serrano con rocas y pastizal verde" fill sizes="(min-width: 1024px) 50vw, 100vw" className="rounded-[2rem] object-cover" />
+          <Foto imagen={config?.fotoQuienes} respaldo={valle} alt="Paisaje serrano" sizes="(min-width: 1024px) 50vw, 100vw" className="rounded-[2rem]" />
         </div>
       </section>
 
       <section className={`${contenedor} grid gap-7 pb-20 md:grid-cols-2`}>
         <div className="space-y-5 rounded-3xl bg-leaf/15 p-8">
           <h3 className="text-2xl font-extrabold text-forest">Miembros fundadoras</h3>
-          {[
-            ["EN", "Evangelina Natale", "Doctora en Ciencias Biológicas y Magíster en Manejo de Vida Silvestre. Docente de la UNRC, investigadora del CONICET."],
-            ["JJ", "Julia Junquera", "Licenciada en Ciencias Biológicas y Magíster en Manejo de Vida Silvestre. Docente del Colegio Santa Eufrasia."],
-          ].map(([ini, nombre, bio]) => (
-            <div key={ini} className="flex gap-4">
-              <span className="flex size-13 shrink-0 items-center justify-center rounded-full bg-forest font-extrabold text-white">{ini}</span>
-              <p className="text-sm leading-relaxed"><strong>{nombre}</strong><br />{bio}</p>
+          {(config?.fundadoras?.length ? config.fundadoras : FUNDADORAS).map((f: Item) => (
+            <div key={f._key} className="flex gap-4">
+              <span className="relative flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-full bg-forest font-extrabold text-white">
+                {f.nombre?.split(" ").slice(0, 2).map((n) => n[0]).join("")}
+                <Foto imagen={f.foto} sizes="52px" />
+              </span>
+              <p className="text-sm leading-relaxed"><strong>{f.nombre}</strong><br />{f.bio}</p>
             </div>
           ))}
         </div>
         <div className={`${tarjeta} space-y-5 p-8`}>
           <h3 className="text-2xl font-extrabold text-forest">Proyectos destacados</h3>
-          {([
-            [rio, "Plan de Gestión de la Reserva Provincial de Uso Múltiple Corredor del Chocancharava"],
-            [flores, "Propuesta educativa y aula didáctica de la Reserva Natural Urbana Bosque Autóctono El Espinal"],
-          ] as const).map(([foto, titulo]) => (
-            <div key={titulo} className="flex items-center gap-4">
-              <Image src={foto} alt="" sizes="110px" className="size-28 shrink-0 rounded-2xl object-cover" />
-              <p className="font-semibold">{titulo}</p>
+          {(config?.proyectos?.length ? config.proyectos : PROYECTOS).map((p: Item, i) => (
+            <div key={p._key} className="flex items-center gap-4">
+              <div className="relative size-28 shrink-0 overflow-hidden rounded-2xl bg-leaf/20">
+                <Foto imagen={p.foto} respaldo={config?.proyectos?.length ? undefined : [rio, flores][i]} sizes="110px" />
+              </div>
+              <p className="font-semibold">{p.titulo}</p>
             </div>
           ))}
         </div>
@@ -166,7 +186,9 @@ async function Contenido() {
           <div className="grid gap-7 md:grid-cols-3">
             {EJES.map((eje, i) => (
               <Link key={eje.value} href={`/ejes/${eje.value}`} className={`${tarjeta} overflow-hidden hover:shadow-lg`}>
-                <Image src={TEXTO_EJES[i].foto} alt="" sizes="(min-width: 768px) 33vw, 100vw" className="h-52 w-full object-cover" />
+                <div className="relative h-52">
+                  <Foto imagen={config?.[(["fotoInvestigacion", "fotoEducacion", "fotoAccion"] as const)[i]]} respaldo={TEXTO_EJES[i].foto} sizes="(min-width: 768px) 33vw, 100vw" />
+                </div>
                 <div className="space-y-3 p-7">
                   <span className="inline-block rounded-full bg-peach/25 px-3 py-1.5 text-xs font-bold">Eje {i + 1}</span>
                   <h3 className="text-2xl font-bold text-forest">{eje.title}</h3>
@@ -174,9 +196,18 @@ async function Contenido() {
                 </div>
               </Link>
             ))}
+            {config?.tarjetasExtra?.map((t) => (
+              <div key={t._key} className={`${tarjeta} overflow-hidden`}>
+                {t.foto?.asset && <div className="relative h-52"><Foto imagen={t.foto} sizes="(min-width: 768px) 33vw, 100vw" /></div>}
+                <div className="space-y-3 p-7">
+                  <h3 className="text-2xl font-bold text-forest">{t.titulo}</h3>
+                  <p className="text-sm leading-relaxed">{t.texto}</p>
+                </div>
+              </div>
+            ))}
           </div>
           <ul className="flex flex-wrap justify-center gap-3">
-            {["Forestaciones", "Charlas de educación ambiental", "Planes de gestión"].map((t) => (
+            {(config?.queHacemos?.length ? config.queHacemos : ["Forestaciones", "Charlas de educación ambiental", "Planes de gestión"]).map((t) => (
               <li key={t} className="rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-white">{t}</li>
             ))}
           </ul>
@@ -216,14 +247,14 @@ async function Contenido() {
       )}
 
       <section className="relative isolate overflow-hidden py-24">
-        <Image src={cascada} alt="" fill sizes="100vw" className="-z-20 object-cover" />
+        <Foto imagen={config?.donarFoto} respaldo={cascada} sizes="100vw" className="-z-20" />
         <div className="absolute inset-0 -z-10 bg-[#284a33]/90" />
         <div className={`${contenedor} grid items-center gap-14 lg:grid-cols-2`}>
           <div className="space-y-5 text-white">
             <Rayitos />
-            <h2 className="text-4xl font-extrabold sm:text-5xl">Sumate con tu aporte</h2>
+            <h2 className="text-4xl font-extrabold sm:text-5xl">{config?.donarTitulo ?? "Sumate con tu aporte"}</h2>
             <p className="text-lg leading-relaxed text-white/90">
-              Podés hacer una donación única o mensual con Mercado Pago. El pago es seguro y va directo a la fundación.
+              {config?.donarTexto ?? "Podés hacer una donación única o mensual con Mercado Pago. El pago es seguro y va directo a la fundación."}
             </p>
           </div>
           <div className="rounded-[2rem] bg-background p-8 shadow-2xl">
@@ -241,12 +272,12 @@ async function Contenido() {
       </section>
 
       <section id="sumate" className="relative isolate overflow-hidden py-20">
-        <Image src={valleArboles} alt="" fill sizes="100vw" className="-z-20 object-cover" />
+        <Foto imagen={config?.sumateFoto} respaldo={valleArboles} sizes="100vw" className="-z-20" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-peach/95 via-peach/90 to-peach/25" />
         <div className={`${contenedor} space-y-5`}>
-          <h2 className="text-4xl font-extrabold sm:text-5xl">¡Quiero sumarme!</h2>
+          <h2 className="text-4xl font-extrabold sm:text-5xl">{config?.sumateTitulo ?? "¡Quiero sumarme!"}</h2>
           <p className="max-w-xl text-lg leading-relaxed">
-            Voluntariado, trabajo en territorio y propuestas para colaborar con la fundación. Completá el formulario y te contactamos.
+            {config?.sumateTexto ?? "Voluntariado, trabajo en territorio y propuestas para colaborar con la fundación. Completá el formulario y te contactamos."}
           </p>
           <a href={config?.formularioVoluntariado ?? FORMULARIO} target="_blank" rel="noopener noreferrer" className="inline-block rounded-full bg-forest px-8 py-4 font-bold text-white hover:bg-forest/90">
             Completar el formulario

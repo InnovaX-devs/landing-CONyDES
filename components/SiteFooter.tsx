@@ -5,12 +5,15 @@ import { getConfiguracion } from "@/lib/queries";
 import logo from "@/public/marca/logo.png";
 import { LINKS } from "./SiteHeader";
 
+// Pegar acá la dirección de la web de Innovax.
+const INNOVAX_URL: string = "";
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-leaf/30 bg-forest text-background">
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 sm:grid-cols-3">
         {/* El logo es durazno y verde: va sobre un recuadro crema para que no pierda contraste. */}
-        <Link href="/" className="w-fit rounded-2xl bg-background p-4" aria-label="Inicio">
+        <Link href="/" className="w-fit self-start rounded-2xl bg-background p-4" aria-label="Inicio">
           <Image src={logo} alt="Fundación Conservación y Desarrollo (CONyDES)" className="h-20 w-auto" sizes="140px" />
         </Link>
 
@@ -37,6 +40,14 @@ export function SiteFooter() {
       </div>
       <p className="border-t border-background/15 py-4 text-center text-xs text-background/70">
         Fundación Conservación y Desarrollo · Río Cuarto, Córdoba
+        <span className="mt-1 block">
+          Desarrollado por{" "}
+          {INNOVAX_URL ? (
+            <a href={INNOVAX_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Innovax</a>
+          ) : (
+            "Innovax"
+          )}
+        </span>
       </p>
     </footer>
   );

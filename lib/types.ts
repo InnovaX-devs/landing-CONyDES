@@ -9,7 +9,35 @@ export type ImagenSanity = {
   alt?: string;
 };
 
+export type Item = {
+  _key: string;
+  numero?: string;
+  texto?: string;
+  nombre?: string;
+  bio?: string;
+  titulo?: string;
+  foto?: ImagenSanity;
+};
+
 export type Configuracion = {
+  heroEtiqueta?: string;
+  heroBajada?: string;
+  cifras?: Item[];
+  quienesTitulo?: string;
+  fotoQuienes?: ImagenSanity;
+  fundadoras?: Item[];
+  proyectos?: Item[];
+  donarTitulo?: string;
+  donarTexto?: string;
+  donarFoto?: ImagenSanity;
+  sumateTitulo?: string;
+  sumateTexto?: string;
+  sumateFoto?: ImagenSanity;
+  fotoInvestigacion?: ImagenSanity;
+  fotoEducacion?: ImagenSanity;
+  fotoAccion?: ImagenSanity;
+  tarjetasExtra?: Item[];
+  queHacemos?: string[];
   nombre?: string;
   lema?: string;
   heroImagen?: ImagenSanity;

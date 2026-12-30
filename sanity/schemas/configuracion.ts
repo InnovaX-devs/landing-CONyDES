@@ -10,6 +10,34 @@ const alt = defineField({
   description: "Qué se ve en la foto, en una frase. Ej.: Monte nativo al atardecer.",
 });
 
+function texto(name: string, title: string, type: "string" | "text" = "string") {
+  return defineField({ name, title, type });
+}
+
+function foto(name: string, title: string) {
+  return defineField({ name, title, type: "image", options: { hotspot: true }, fields: [alt] });
+}
+
+// Lista a la que se le pueden agregar, ordenar y borrar elementos.
+function lista(name: string, title: string, campos: string[], conFoto = true) {
+  const nombres: Record<string, string> = { numero: "Número", texto: "Texto", nombre: "Nombre", bio: "Descripción", titulo: "Título" };
+  return defineField({
+    name,
+    title,
+    type: "array",
+    description: "Si se deja vacío se muestra el contenido original. Al cargar algo, cargá la lista completa.",
+    of: [
+      {
+        type: "object",
+        fields: [
+          ...campos.map((c) => defineField({ name: c, title: nombres[c], type: c === "bio" || c === "texto" ? "text" : "string" })),
+          ...(conFoto ? [foto("foto", "Foto")] : []),
+        ],
+      },
+    ],
+  });
+}
+
 export const configuracion = defineType({
   name: "configuracion",
   title: "Configuración general",
@@ -42,6 +70,29 @@ export const configuracion = defineType({
       group: ["inicio", "fundacion"],
       description: "Dos o tres oraciones. Se muestra en el inicio y al principio de La Fundación.",
     }),
+
+    ...[
+      texto("heroEtiqueta", "Portada: etiqueta naranja"),
+      texto("heroBajada", "Portada: texto debajo del título", "text"),
+      lista("cifras", "Portada: cifras o logros", ["numero", "texto"], false),
+      texto("quienesTitulo", "Quiénes somos: título"),
+      foto("fotoQuienes", "Quiénes somos: foto"),
+      lista("fundadoras", "Miembros fundadoras", ["nombre", "bio"]),
+      lista("proyectos", "Proyectos destacados", ["titulo"]),
+      texto("donarTitulo", "Donación: título"),
+      texto("donarTexto", "Donación: texto", "text"),
+      foto("donarFoto", "Donación: foto de fondo"),
+      texto("sumateTitulo", "Sumate: título"),
+      texto("sumateTexto", "Sumate: texto", "text"),
+      foto("sumateFoto", "Sumate: foto de fondo"),
+    ].map((campo) => ({ ...campo, group: "inicio" })),
+    ...[
+      foto("fotoInvestigacion", "Foto de Investigación"),
+      foto("fotoEducacion", "Foto de Educación ambiental"),
+      foto("fotoAccion", "Foto de Acción territorial"),
+      { ...lista("tarjetasExtra", "Tarjetas nuevas en ¿Cómo trabajamos?", ["titulo", "texto"]), description: "Se agregan después de los tres ejes." },
+      defineField({ name: "queHacemos", title: "Qué hacemos (etiquetas)", type: "array", of: [{ type: "string" }] }),
+    ].map((campo) => ({ ...campo, group: "ejes" })),
 
     // La Fundación
     defineField({ name: "mision", title: "Misión", type: "text", rows: 4, group: "fundacion" }),
