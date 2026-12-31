@@ -6,11 +6,11 @@ import logo from "@/public/marca/logo.png";
 import { LINKS } from "./SiteHeader";
 
 // Pegar acá la dirección de la web de Innovax.
-const INNOVAX_URL: string = "";
+const INNOVAX_URL: string = "https://www.innovax-team.com/";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-leaf/30 bg-forest text-background">
+    <footer id="contacto" className="border-t border-leaf/30 bg-forest text-background">
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 sm:grid-cols-3">
         {/* El logo es durazno y verde: va sobre un recuadro crema para que no pierda contraste. */}
         <Link href="/" className="w-fit self-start rounded-2xl bg-background p-4" aria-label="Inicio">
