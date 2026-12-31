@@ -192,7 +192,7 @@ async function Contenido() {
 
   return (
     <>
-      <section className={`${contenedor} grid items-center gap-16 py-20 lg:grid-cols-2`}>
+      <section id="quienes" className={`${contenedor} grid items-center gap-16 py-20 lg:grid-cols-2`}>
         <div className="space-y-6">
           <Rayitos />
           <h2 className="font-display text-4xl font-extrabold text-forest sm:text-5xl">{config?.quienesTitulo ?? "¡Conocé quiénes somos!"}</h2>
@@ -203,6 +203,7 @@ async function Contenido() {
               <p className="leading-relaxed">{texto}</p>
             </div>
           ))}
+          <Link href="/la-fundacion" className="inline-block font-bold text-forest hover:underline">Más sobre la fundación →</Link>
         </div>
         <div className="relative isolate h-[520px]">
           <Mancha forma="a" color="peach" className="-top-10 -right-10 -z-10 size-56" />
@@ -243,7 +244,7 @@ async function Contenido() {
         <MapaArgentina puntos={puntosMapa} />
       </section>
 
-      <section className="bg-leaf/10 py-20">
+      <section id="ejes" className="bg-leaf/10 py-20">
         <div className={`${contenedor} space-y-11`}>
           <TituloSeccion>¿Cómo trabajamos?</TituloSeccion>
           <div className="grid gap-7 md:grid-cols-3">
@@ -295,10 +296,10 @@ async function Contenido() {
         </ul>
       </section>
 
-      {actividades.length > 0 && (
-        <section className="bg-leaf/10 py-20">
+      <section id="actividades" className="bg-leaf/10 py-20">
           <div className={`${contenedor} space-y-10`}>
             <TituloSeccion>Actividades y novedades</TituloSeccion>
+            {actividades.length === 0 && <p className="text-center">Pronto vamos a publicar nuestras novedades.</p>}
             <ul className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
               {actividades.map((a) => <li key={a._id}><TarjetaActividad actividad={a} /></li>)}
             </ul>
@@ -306,8 +307,7 @@ async function Contenido() {
               <Link href="/actividades" className="font-bold text-forest hover:underline">Ver todas →</Link>
             </p>
           </div>
-        </section>
-      )}
+      </section>
 
       <section className="relative isolate overflow-hidden py-24">
         <Foto imagen={config?.donarFoto} respaldo={cascada} sizes="100vw" className="-z-20" />
@@ -349,7 +349,7 @@ async function Contenido() {
         </div>
       </section>
 
-      <section className={`${contenedor} space-y-10 py-20`}>
+      <section id="aliados" className={`${contenedor} space-y-10 py-20`}>
         <TituloSeccion>Aliados</TituloSeccion>
         <ul className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {aliados.map((a) => (

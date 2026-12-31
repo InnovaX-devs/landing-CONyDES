@@ -6,12 +6,12 @@ import { MenuMovil } from "./MenuMovil";
 
 export const LINKS = [
   { href: "/", label: "Inicio" },
-  { href: "/la-fundacion", label: "La Fundación" },
-  { href: "/ejes", label: "Ejes de trabajo" },
-  { href: "/actividades", label: "Actividades" },
-  { href: "/aliados", label: "Aliados" },
+  { href: "/#quienes", label: "La Fundación" },
+  { href: "/#ejes", label: "Ejes de trabajo" },
+  { href: "/#actividades", label: "Actividades" },
+  { href: "/#aliados", label: "Aliados" },
   { href: "/#sumate", label: "Sumate" },
-  { href: "/contacto", label: "Contacto" },
+  { href: "/#contacto", label: "Contacto" },
 ];
 
 export function SiteHeader() {
